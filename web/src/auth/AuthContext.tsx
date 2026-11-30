@@ -14,7 +14,7 @@ export interface AuthState {
   refresh: () => Promise<void>;
   /** Роль не ниже: Наблюдатель < Координатор (Operator) < Администратор. Проектировщик — как Наблюдатель. */
   can: (role: UserRole) => boolean;
-  /** Правит коллизии: проектировщик, координатор, администратор. */
+  /** Отрабатывает коллизии (статус, «кто правит», примечания) и ведёт заявки: любая роль, Наблюдатель тоже. */
   canWork: boolean;
   /** Видит ToadFlow целиком — все, кроме проектировщика. */
   isStaff: boolean;
@@ -94,7 +94,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       logout,
       refresh,
       can: (role) => user !== null && rank[user.role] >= rank[role],
-      canWork: user !== null && user.role !== 'Viewer',
+      canWork: user !== null,
       isStaff: user !== null && user.role !== 'Designer',
       disciplines: user?.disciplines ?? [],
     }),

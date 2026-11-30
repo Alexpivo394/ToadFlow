@@ -139,7 +139,9 @@ public static class CollisionEndpoints
         approvedWrite.MapPost("/run", StartAsync);
         approvedWrite.MapPost("/run/cancel", CancelAsync);
 
-        members.MapPost("/clash/collisions/bulk", BulkEndpoints.BulkAsync).RequireAuthorization(Policies.Designer);
+        // Отрабатывать коллизии может любая роль, Наблюдатель тоже: статус и «кто правит» — в своих разделах, примечания — в любых
+        // (правила — CollisionChanges); объединение и прогоны — координатору.
+        members.MapPost("/clash/collisions/bulk", BulkEndpoints.BulkAsync).RequireAuthorization(Policies.Member);
 
         var collision = members.MapGroup("/clash/collisions/{id:guid}");
         collision.MapGet("", CardAsync);
@@ -148,7 +150,7 @@ public static class CollisionEndpoints
         collision.MapGet("/image", ImageEndpoints.ImageAsync);
         collision.MapGet("/elements/{modelId}/{uniqueId}", ViewerEndpoints.CollisionElementAsync);
         collision.MapPost("/seen", SeenAsync);
-        var write = collision.MapGroup("").RequireAuthorization(Policies.Designer);
+        var write = collision.MapGroup("").RequireAuthorization(Policies.Member);
         write.MapPost("/status", StatusAsync);
         write.MapPost("/assignee", AssigneeAsync);
         write.MapPost("/notes", NoteAsync);

@@ -10,7 +10,7 @@ using ToadFlow.Server.Tests.Infrastructure;
 
 namespace ToadFlow.Server.Tests;
 
-/// <summary>Наблюдатель ничего не меняет: все изменяющие маршруты API ему запрещены. Новые маршруты попадают сюда сами.</summary>
+/// <summary>Наблюдатель ничего не меняет, кроме отработки коллизий: остальные изменяющие маршруты API ему запрещены. Новые маршруты попадают сюда сами.</summary>
 public class AuthorizationMatrixTests : ServerTest
 {
     private static readonly string[] Open = ["/api/auth/login", "/api/auth/refresh", "/api/auth/logout", "/api/auth/register", "/api/agents/register"];
@@ -30,7 +30,10 @@ public class AuthorizationMatrixTests : ServerTest
          // Следить за расписанием — личная подписка на уведомления
          "/api/schedules/{id:guid}/follow",
          // Аналитика: свои данные из ToadTools — любой роли
-         "/api/usage/events", "/api/usage/pageview"];
+         "/api/usage/events", "/api/usage/pageview",
+         // Отработка коллизий — любой роли, Наблюдателю тоже (в своих разделах; проверяет CollisionChanges)
+         "/api/clash/collisions/bulk", "/api/clash/collisions/{id:guid}/status", "/api/clash/collisions/{id:guid}/assignee",
+         "/api/clash/collisions/{id:guid}/notes", "/api/clash/collisions/{id:guid}/take"];
 
     [Test]
     public async Task Authorization_MutatingEndpoints_RejectViewer()

@@ -157,11 +157,12 @@ describe('My collisions: unseen mark', () => {
     expect(myCalls().length).toBe(before); // строки не перезапрашиваются и не прыгают
   });
 
-  it('My_Viewer_NoBulk', async () => {
+  // Наблюдатель отрабатывает коллизии своего раздела, как проектировщик.
+  it('My_Viewer_HasBulk', async () => {
     renderApp('/clash/my', { ...responses(), '/api/auth/me': { ...designer(['ОВК']), role: 'Viewer' } });
 
     expect(await screen.findByRole('button', { name: 'Коллизия 1' })).toBeTruthy();
-    expect(screen.queryAllByRole('checkbox', { name: /^Выделить №/ })).toHaveLength(0);
+    expect(screen.queryAllByRole('checkbox', { name: /^Выделить №/ }).length).toBeGreaterThan(0);
   });
 });
 

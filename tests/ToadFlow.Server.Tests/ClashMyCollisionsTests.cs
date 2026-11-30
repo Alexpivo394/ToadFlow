@@ -291,7 +291,8 @@ public class ClashMyCollisionsTests : ServerTest
         var response = await (await DesignerAsync("КР")).PostAsync($"/api/clash/collisions/{id}/take", null);
 
         response.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
-        (await (await ClientAsync(UserRole.Viewer)).PostAsync($"/api/clash/collisions/{id}/take", null)).StatusCode.ShouldBe(HttpStatusCode.Forbidden);
+        // Наблюдатель без раздела — как проектировщик чужого раздела.
+        (await (await ClientAsync(UserRole.Viewer)).PostAsync($"/api/clash/collisions/{id}/take", null)).StatusCode.ShouldBe(HttpStatusCode.BadRequest);
     }
 
     [Test]
