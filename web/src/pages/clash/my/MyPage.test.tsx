@@ -157,7 +157,7 @@ describe('My collisions: unseen mark', () => {
     expect(myCalls().length).toBe(before); // строки не перезапрашиваются и не прыгают
   });
 
-  // Наблюдатель отрабатывает коллизии своего раздела, как проектировщик.
+  // Наблюдатель отрабатывает коллизии, массовые действия ему открыты.
   it('My_Viewer_HasBulk', async () => {
     renderApp('/clash/my', { ...responses(), '/api/auth/me': { ...designer(['ОВК']), role: 'Viewer' } });
 

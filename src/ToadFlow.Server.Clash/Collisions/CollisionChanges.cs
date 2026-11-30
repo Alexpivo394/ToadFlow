@@ -5,7 +5,7 @@ public sealed class CollisionForbiddenException(string message) : Exception(mess
 
 /// <summary>Кто меняет коллизию: права и подписи ленты.</summary>
 /// <param name="Disciplines">Разделы профиля — проектировщик меняет статус и «кто правит» только в коллизиях своих разделов.</param>
-/// <param name="IsStaff">Координатор или администратор — меняет любые.</param>
+/// <param name="IsStaff">Наблюдатель, координатор или администратор — меняет любые.</param>
 public sealed record CollisionActor(Guid UserId, string DisplayName, string[] Disciplines, bool IsStaff);
 
 /// <summary>

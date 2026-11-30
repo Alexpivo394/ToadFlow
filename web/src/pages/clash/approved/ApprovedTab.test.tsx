@@ -114,14 +114,14 @@ describe('Approved tab', () => {
     expect(JSON.parse(String(posts('/api/clash/collisions/c3/merge')[0][1]!.body))).toEqual({ predecessorId: 'c9' });
   });
 
-  // Наблюдатель без раздела: только примечания и массовые действия (сервер пропустит их лишь для его разделов); объединение и прогон — нет.
+  // Наблюдатель отрабатывает коллизии любых разделов; объединение и прогон — нет.
   it('ApprovedTab_ObserverWorksWithoutCoordinatorActions', async () => {
     open({ '/api/auth/me': { id: 'u2', login: 'viewer', displayName: 'Наблюдатель', role: 'Viewer', isDisabled: false, lastLoginAt: null } },
       '/clash/checks/p1?collision=c3');
 
     expect(await screen.findByText(/Возможно, это коллизия №9/)).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Объединить' })).toBeNull();
-    expect(screen.queryByRole('button', { name: 'Фиктивная…' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Фиктивная…' })).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Прогнать утверждённую' })).toBeNull();
     expect(screen.getByLabelText('Примечание')).toBeTruthy();
     expect(screen.queryAllByRole('checkbox', { name: /^Выделить №/ }).length).toBeGreaterThan(0);

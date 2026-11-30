@@ -85,7 +85,7 @@ export function CollisionCard({ collisionId, canEdit, canMerge, image = true, pa
   onShowElement?: (element: string, discipline: string) => void;
 }) {
   const readOnly = !canEdit;
-  const { disciplines, can } = useAuth();
+  const { disciplines, isStaff } = useAuth();
   const [handing, setHanding] = useState(false);
   const [side, setSide] = useState<CollisionAssignee | null>(null);
   const [handNote, setHandNote] = useState('');
@@ -150,8 +150,8 @@ export function CollisionCard({ collisionId, canEdit, canMerge, image = true, pa
   const open = c.status === 'New' || c.status === 'Active' || c.status === 'Returned';
   const mine = disciplines.includes(c.disciplineA) || disciplines.includes(c.disciplineB);
   // Статус и «кто правит» проектировщик меняет только в коллизиях своего раздела; примечание пишет в любой.
-  // Любые коллизии меняет координатор; остальные, Наблюдатель тоже, — только своих разделов (как проверяет сервер).
-  const canChange = !readOnly && (can('Operator') || mine);
+  // Любые коллизии меняют Наблюдатель, координатор и администратор; проектировщик — только своих разделов (как проверяет сервер).
+  const canChange = !readOnly && (isStaff || mine);
 
   // Карточка не ограничивает свою высоту: прокручивается вся колонка (W-1), и картинка с лентой достижимы при любом содержимом.
   return (

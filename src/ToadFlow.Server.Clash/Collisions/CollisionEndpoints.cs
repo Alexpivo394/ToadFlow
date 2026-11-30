@@ -9,6 +9,7 @@ using ToadFlow.Server.Clash.Viewer;
 using ToadFlow.Server.Data;
 using ToadFlow.Server.Data.Entities;
 using ToadFlow.Server.Events;
+using ToadFlow.Server.Modules;
 
 namespace ToadFlow.Server.Clash.Collisions;
 
@@ -139,8 +140,8 @@ public static class CollisionEndpoints
         approvedWrite.MapPost("/run", StartAsync);
         approvedWrite.MapPost("/run/cancel", CancelAsync);
 
-        // Отрабатывать коллизии может любая роль, Наблюдатель тоже: статус и «кто правит» — в своих разделах, примечания — в любых
-        // (правила — CollisionChanges); объединение и прогоны — координатору.
+        // Отрабатывать коллизии может любая роль: проектировщик — статус и «кто правит» своих разделов, примечания любых; Наблюдатель,
+        // координатор и администратор — любые (правила — CollisionChanges). Объединение и прогоны — координатору.
         members.MapPost("/clash/collisions/bulk", BulkEndpoints.BulkAsync).RequireAuthorization(Policies.Member);
 
         var collision = members.MapGroup("/clash/collisions/{id:guid}");
@@ -383,7 +384,8 @@ public static class CollisionEndpoints
     {
         var id = principal.UserId();
         var me = await db.Set<User>().AsNoTracking().Where(u => u.Id == id).Select(u => new { u.DisplayName, u.Disciplines }).SingleAsync(ct);
-        return new CollisionActor(id, me.DisplayName, me.Disciplines, principal.IsStaff());
+        // Наблюдатель смотрит за всеми разделами и отрабатывает коллизии любых — как координатор.
+        return new CollisionActor(id, me.DisplayName, me.Disciplines, principal.IsStaff() || ModuleSet.IsViewer(principal));
     }
 
     /// <param name="change">Правка через <see cref="CollisionChanges" />: записи ленты или исключение отказа.</param>

@@ -247,7 +247,7 @@ public class ClashCollisionApiTests : ServerTest
     }
 
     [Test]
-    public async Task CollisionWrites_ViewerWithoutDiscipline_NotesOnly()
+    public async Task CollisionWrites_ViewerWithoutDiscipline_WorksAny()
     {
         var (admin, agent, partId, engine) = await SetupAsync();
         await using var _ = agent;
@@ -257,7 +257,7 @@ public class ClashCollisionApiTests : ServerTest
 
         (await viewer.GetAsync($"/api/clash/collisions/{id}")).StatusCode.ShouldBe(HttpStatusCode.OK);
         (await viewer.PostJsonAsync($"/api/clash/collisions/{id}/notes", new { text = "x" })).EnsureSuccessStatusCode();
-        (await viewer.PostJsonAsync($"/api/clash/collisions/{id}/status", new { status = "Fake", note = "x" })).StatusCode.ShouldBe(HttpStatusCode.Forbidden);
+        (await viewer.PostJsonAsync($"/api/clash/collisions/{id}/status", new { status = "Fake", note = "x" })).EnsureSuccessStatusCode();
         (await viewer.PostAsync($"/api/clash/parts/{partId}/approved/run", null)).StatusCode.ShouldBe(HttpStatusCode.Forbidden);
     }
 
@@ -403,22 +403,20 @@ public class ClashCollisionApiTests : ServerTest
         (await admin.PostJsonAsync($"/api/clash/collisions/{id}/assignee", new { assignee = "SideA" })).EnsureSuccessStatusCode();
     }
 
-    /// <summary>Наблюдатель отрабатывает коллизии как проектировщик: статус и «кто правит» — своего раздела, примечание — в любой.</summary>
+    /// <summary>Наблюдатель отрабатывает коллизии любых разделов, как координатор; объединение — нет.</summary>
     [Test]
-    public async Task Viewer_WorksCollisionsOfOwnDiscipline()
+    public async Task Viewer_WorksCollisionsOfAnyDiscipline()
     {
         var (admin, agent, partId, engine) = await SetupAsync();
         await using var _ = agent;
         await RunAsync(admin, engine, partId, [Fp(Hit(1))], approve: true);
         var id = (await ListAsync(admin, partId)).Single().Id;
-        var (ov, kr) = (await ClientAsync(UserRole.Viewer, "ОВ"), await ClientAsync(UserRole.Viewer, "КР"));
+        var kr = await ClientAsync(UserRole.Viewer, "КР");
 
-        (await kr.PostJsonAsync($"/api/clash/collisions/{id}/status", new { status = "FixedPending" })).StatusCode.ShouldBe(HttpStatusCode.Forbidden);
-        (await kr.PostJsonAsync($"/api/clash/collisions/{id}/notes", new { text = "Посмотрите отверстие" })).EnsureSuccessStatusCode();
-        (await ov.PostJsonAsync($"/api/clash/collisions/{id}/assignee", new { assignee = "SideA" })).EnsureSuccessStatusCode();
-        (await ov.PostJsonAsync($"/api/clash/collisions/{id}/status", new { status = "FixedPending" })).EnsureSuccessStatusCode();
-        (await ov.PostJsonAsync($"/api/clash/collisions/{id}/notes", new { text = "Перенёс" })).EnsureSuccessStatusCode();
-        (await ov.PostAsync($"/api/clash/collisions/{id}/merge", null)).StatusCode.ShouldBe(HttpStatusCode.Forbidden);
+        (await kr.PostJsonAsync($"/api/clash/collisions/{id}/assignee", new { assignee = "SideA" })).EnsureSuccessStatusCode();
+        (await kr.PostJsonAsync($"/api/clash/collisions/{id}/status", new { status = "FixedPending" })).EnsureSuccessStatusCode();
+        (await kr.PostJsonAsync($"/api/clash/collisions/{id}/notes", new { text = "Перенёс" })).EnsureSuccessStatusCode();
+        (await kr.PostJsonAsync($"/api/clash/collisions/{id}/merge", new { predecessorId = Guid.NewGuid() })).StatusCode.ShouldBe(HttpStatusCode.Forbidden);
 
         (await admin.GetJsonAsync<CollisionCard>($"/api/clash/collisions/{id}")).Collision.Status.ShouldBe(CollisionStatus.FixedPending);
     }
