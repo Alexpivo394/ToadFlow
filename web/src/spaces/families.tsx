@@ -21,6 +21,7 @@ const AnalyticsPage = lazy(() => import('../pages/families/AnalyticsPage').then(
 export const familiesSpace: Space = {
   id: 'families',
   module: 'families',
+  minRole: 'Operator',
   label: t.nav.families,
   short: t.nav.shortFamilies,
   icon: IconBooks,

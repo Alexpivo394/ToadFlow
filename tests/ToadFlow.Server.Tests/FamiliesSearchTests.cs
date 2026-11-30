@@ -149,7 +149,7 @@ public class FamiliesSearchTests : ServerTest
         await SeedAsync("На проверке", @"_На проверке\На проверке.rfa", CardState.InReview);
         await SeedAsync("В архиве", @"ОВ\В архиве.rfa", CardState.Archived);
         var designer = await ClientAsync(UserRole.Designer);
-        var viewer = await ClientAsync(UserRole.Viewer);
+        var viewer = await ClientAsync(UserRole.Operator);
 
         (await NamesAsync(designer, "q=")).ShouldBe(["Утверждено"]);
         (await NamesAsync(designer, "unreviewed=true")).ShouldBe(["Утверждено", "На проверке"], ignoreOrder: true);

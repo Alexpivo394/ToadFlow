@@ -324,7 +324,7 @@ public class OverviewTests : ServerTest
     [Test]
     public async Task ServerStats_Filled()
     {
-        var stats = await (await ClientAsync(UserRole.Viewer)).GetJsonAsync<ServerStats>("/api/server");
+        var stats = await (await ClientAsync(UserRole.Operator)).GetJsonAsync<ServerStats>("/api/server");
 
         stats.Version.ShouldNotBeNullOrWhiteSpace();
         stats.DatabaseBytes.ShouldBeGreaterThan(0);

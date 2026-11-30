@@ -229,7 +229,7 @@ public class FamiliesReadTests : ServerTest
         await library.ScanAsync(File(@"_На проверке\Кран.rfa", "a"));
         await CompleteAsync(library.Agent, 2022, JobOutcome.Succeeded, result: new FamilyReadResult(Content("A"), Convert.ToBase64String(Png)));
         var card = await CardAsync("Кран");
-        var viewer = await ClientAsync(UserRole.Viewer);
+        var viewer = await ClientAsync(UserRole.Operator);
         var designer = await ClientAsync(UserRole.Designer);
 
         var response = await viewer.GetAsync($"/api/families/{card.Id}/preview?version={Hash("a")}");

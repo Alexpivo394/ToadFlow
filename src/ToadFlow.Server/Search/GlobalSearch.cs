@@ -61,12 +61,12 @@ internal sealed class CoreSearchSource(ModuleSet modules) : ISearchSource
         var db = services.GetRequiredService<ToadFlowDb>();
         var like = GlobalSearch.Like(q);
         var hits = new List<SearchHit>();
-        var kinds = modules.EnabledKinds;
+        var kinds = modules.EnabledKindsFor(user);
         var schedules = await db.Schedules.AsNoTracking().Where(s => kinds.Contains(s.ModuleKind) && EF.Functions.ILike(s.Name, like, @"\"))
             .OrderBy(s => s.Name).Take(GlobalSearch.PerKind).Select(s => new { s.Id, s.Name, s.ModuleKind }).ToListAsync(ct);
         foreach (var schedule in schedules)
         {
-            var module = modules.Enabled.First(m => m.Kinds.Contains(schedule.ModuleKind));
+            var module = modules.EnabledFor(user).First(m => m.Kinds.Contains(schedule.ModuleKind));
             var history = module.HistoryPath;
             var link = history.EndsWith("/history") ? $"{history[..^"history".Length]}schedules/{schedule.Id}" : module.WebPath;
             hits.Add(new SearchHit("schedule", schedule.Name, $"Расписание · {module.Title}", link));

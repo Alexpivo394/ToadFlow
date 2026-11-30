@@ -85,10 +85,17 @@ describe('useSpaces', () => {
     expect(spaces).toEqual({ loi: ['/loi/analytics'], clash: ['/clash/checks', '/clash/summary'] });
   });
 
-  it('viewer sees admin without "Пользователи"', async () => {
+  it('viewer does not see export, families, farm and admin at all', async () => {
+    const withFamilies = [...modules(), { name: 'families', title: 'Семейства', enabled: true }];
+    renderUi(<AuthProvider><Probe /></AuthProvider>, { '/api/auth/me': user('Viewer'), '/api/modules': withFamilies });
+    const ids = (await screen.findAllByRole('listitem')).map((item) => item.textContent!.split(':')[0]);
+
+    expect(ids).toEqual(['loi', 'clash']);
+  });
+
+  it('viewer sees clash without setup', async () => {
     const spaces = await spacesOf('Viewer');
 
-    expect(spaces.admin).toEqual(['/admin/modules', '/admin/server', '/admin/events']);
     expect(spaces.clash).toEqual(['/clash/checks', '/clash/summary']); // настройка коллизий — с координатора
   });
 

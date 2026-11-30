@@ -1,3 +1,4 @@
+using System.Security.Claims;
 using Microsoft.EntityFrameworkCore;
 using ToadFlow.Contracts;
 using ToadFlow.Server.Data;
@@ -36,11 +37,13 @@ public static class OverviewFeed
     };
 
     public static void MapOverviewFeed(this RouteGroupBuilder api) =>
-        api.MapGet("/overview/feed", (ToadFlowDb db, ModuleSet modules, CancellationToken ct) => ReadAsync(db, modules, ct));
+        api.MapGet("/overview/feed", (ToadFlowDb db, ModuleSet modules, HttpContext http, CancellationToken ct) => ReadAsync(db, modules, http.User, ct));
 
-    public static async Task<IReadOnlyList<FeedItem>> ReadAsync(ToadFlowDb db, ModuleSet modules, CancellationToken ct)
+    /// <param name="user">Чья лента: модули, скрытые от Наблюдателя, ему не показываются.</param>
+    public static async Task<IReadOnlyList<FeedItem>> ReadAsync(ToadFlowDb db, ModuleSet modules, ClaimsPrincipal user, CancellationToken ct)
     {
-        var kinds = modules.EnabledKinds;
+        var kinds = modules.EnabledKindsFor(user);
+        var hidden = modules.Enabled.Except(modules.EnabledFor(user)).Select(m => m.Name).ToHashSet();
         var jobs = await db.Jobs.AsNoTracking()
             .Where(j => kinds.Contains(j.ModuleKind) && j.FinishedAt != null &&
                         (j.Status == JobStatus.Succeeded || j.Status == JobStatus.Warning || j.Status == JobStatus.Failed))
@@ -62,7 +65,7 @@ public static class OverviewFeed
             : Allowed.TryGetValue(e.Kind, out var known)
                 ? new FeedItem(e.At, known.Module, e.Text, known.Tone)
                 : new FeedItem(e.At, modules.IsEnabled("families") ? "families" : null, e.Text, "info")));
-        return items.OrderByDescending(i => i.At).Take(Take).ToList();
+        return items.Where(i => i.Module is null || !hidden.Contains(i.Module)).OrderByDescending(i => i.At).Take(Take).ToList();
     }
 
     private static string Outcome(JobStatus status) => status switch

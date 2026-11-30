@@ -19,7 +19,7 @@ const general = {
   recycleMemoryMb: 12000, ramReserveMb: 4096, ramPerJobMb: 4096, agentsOfflineMinutes: 10,
 };
 
-const viewer = { id: 'u2', login: 'boss', displayName: 'Руководитель', role: 'Viewer', isDisabled: false, lastLoginAt: null };
+const coordinator = { id: 'u2', login: 'boss', displayName: 'Координатор', role: 'Operator', isDisabled: false, lastLoginAt: null };
 
 describe('Administration pages', () => {
   it('modules page lists enabled and disabled modules and has no switches', async () => {
@@ -38,8 +38,8 @@ describe('Administration pages', () => {
     expect(within(main).getByText(/MODULES в файле \.env/)).toBeTruthy();
   });
 
-  it('server page shows stats and the settings form is read-only for a viewer', async () => {
-    renderApp('/admin/server', { '/api/auth/me': viewer, '/api/server': server, '/api/settings': general });
+  it('server page shows stats and the settings form is read-only for a coordinator', async () => {
+    renderApp('/admin/server', { '/api/auth/me': coordinator, '/api/server': server, '/api/settings': general });
 
     expect(await screen.findByText(/Версия 3\.0\.0/)).toBeTruthy();
     expect(screen.getByText(/Сервер: свободно 61 ГБ/)).toBeTruthy();

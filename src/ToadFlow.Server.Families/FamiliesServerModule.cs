@@ -30,6 +30,8 @@ public sealed class FamiliesServerModule : IServerModule
 {
     public string Name => "families";
 
+    public bool HiddenFromViewer => true;
+
     public string Title => "Семейства";
 
     public string Kind => ModuleKinds.FamiliesRead;

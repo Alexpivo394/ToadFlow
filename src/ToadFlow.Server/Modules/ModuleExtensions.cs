@@ -1,3 +1,5 @@
+using ToadFlow.Server.Auth;
+
 namespace ToadFlow.Server.Modules;
 
 public static class ModuleExtensions
@@ -17,12 +19,16 @@ public static class ModuleExtensions
 
     internal static void MapModules(this RouteGroupBuilder api, IServiceProvider services)
     {
-        foreach (var module in services.GetRequiredService<ModuleSet>().Enabled) module.MapEndpoints(api);
+        // Модуль, скрытый от Наблюдателя, — с координатора.
+        var staff = api.MapGroup("").RequireAuthorization(Policies.Operator);
+        foreach (var module in services.GetRequiredService<ModuleSet>().Enabled) module.MapEndpoints(module.HiddenFromViewer ? staff : api);
     }
 
     internal static void MapModuleMemberEndpoints(this RouteGroupBuilder members, IServiceProvider services)
     {
-        foreach (var module in services.GetRequiredService<ModuleSet>().Enabled) module.MapMemberEndpoints(members);
+        // Модуль, скрытый от Наблюдателя, — проектировщику и координатору (политика Designer Наблюдателя не пускает).
+        var noViewer = members.MapGroup("").RequireAuthorization(Policies.Designer);
+        foreach (var module in services.GetRequiredService<ModuleSet>().Enabled) module.MapMemberEndpoints(module.HiddenFromViewer ? noViewer : members);
     }
 
     internal static void MapModuleAgentEndpoints(this RouteGroupBuilder agentApi, IServiceProvider services)

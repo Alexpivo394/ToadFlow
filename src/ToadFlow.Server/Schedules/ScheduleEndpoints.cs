@@ -1,3 +1,4 @@
+using System.Security.Claims;
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using ToadFlow.Contracts;
@@ -74,13 +75,17 @@ public static class ScheduleEndpoints
     {
         var schedules = api.MapGroup("/schedules");
         // module — только расписания этого модуля; без него — всех включённых. Расписания выключенных модулей не видны.
-        schedules.MapGet("/", async (string? module, ToadFlowDb db, ModuleSet modules) => await ViewsAsync(db, modules, null, module));
-        schedules.MapGet("/{id:guid}", async (Guid id, ToadFlowDb db, ModuleSet modules) =>
-            (await ViewsAsync(db, modules, id)).SingleOrDefault() is { } view ? Results.Ok(view) : Results.NotFound());
-        schedules.MapGet("/{id:guid}/changes", async (Guid id, ToadFlowDb db) =>
-            await db.ScheduleChanges.Where(c => c.ScheduleId == id).OrderByDescending(c => c.At)
+        // Наблюдателю — без расписаний модулей, скрытых от него (IServerModule.HiddenFromViewer).
+        schedules.MapGet("/", async (string? module, ToadFlowDb db, ModuleSet modules, HttpContext http) => await ViewsAsync(db, modules, http.User, null, module));
+        schedules.MapGet("/{id:guid}", async (Guid id, ToadFlowDb db, ModuleSet modules, HttpContext http) =>
+            (await ViewsAsync(db, modules, http.User, id)).SingleOrDefault() is { } view ? Results.Ok(view) : Results.NotFound());
+        schedules.MapGet("/{id:guid}/changes", async (Guid id, ToadFlowDb db, ModuleSet modules, HttpContext http) =>
+        {
+            if (!await VisibleAsync(db, modules, http.User, id)) return Results.NotFound();
+            return Results.Ok(await db.ScheduleChanges.Where(c => c.ScheduleId == id).OrderByDescending(c => c.At)
                 .Join(db.Users, c => c.UserId, u => u.Id, (c, u) => new ScheduleChangeView(c.At, u.DisplayName, c.Summary))
                 .ToListAsync());
+        });
 
         // Следить за расписанием: уведомления об ошибках его запусков. Личное — любой роли с доступом к расписаниям.
         schedules.MapGet("/following", async (ToadFlowDb db, HttpContext http) =>
@@ -88,9 +93,9 @@ public static class ScheduleEndpoints
             var me = http.User.UserId();
             return await db.Set<ScheduleFollower>().Where(f => f.UserId == me).Select(f => f.ScheduleId).ToListAsync();
         });
-        schedules.MapPost("/{id:guid}/follow", async (Guid id, ToadFlowDb db, HttpContext http) =>
+        schedules.MapPost("/{id:guid}/follow", async (Guid id, ToadFlowDb db, ModuleSet modules, HttpContext http) =>
         {
-            if (!await db.Schedules.AnyAsync(s => s.Id == id)) return Results.NotFound();
+            if (!await VisibleAsync(db, modules, http.User, id)) return Results.NotFound();
             var me = http.User.UserId();
             if (!await db.Set<ScheduleFollower>().AnyAsync(f => f.ScheduleId == id && f.UserId == me))
             {
@@ -171,7 +176,7 @@ public static class ScheduleEndpoints
         await db.SaveChangesAsync();
         services.GetRequiredService<IDomainEvents>().Publish(new ScheduleChanged(http.User.Actor(), schedule.Id, schedule.Name, summary));
 
-        var view = (await ViewsAsync(db, services.GetRequiredService<ModuleSet>(), schedule.Id)).Single() with { Warnings = await WarningsAsync(db, schedule, source!) };
+        var view = (await ViewsAsync(db, services.GetRequiredService<ModuleSet>(), http.User, schedule.Id)).Single() with { Warnings = await WarningsAsync(db, schedule, source!) };
         return id is null ? Results.Created($"/api/schedules/{schedule.Id}", view) : Results.Ok(view);
     }
 
@@ -275,11 +280,18 @@ public static class ScheduleEndpoints
         return warnings;
     }
 
-    private static async Task<List<ScheduleView>> ViewsAsync(ToadFlowDb db, ModuleSet modules, Guid? id, string? module = null)
+    /// <summary>Расписание есть и пользователь видит его модуль.</summary>
+    private static async Task<bool> VisibleAsync(ToadFlowDb db, ModuleSet modules, ClaimsPrincipal user, Guid id)
+    {
+        var kinds = modules.EnabledKindsFor(user);
+        return await db.Schedules.AnyAsync(s => s.Id == id && kinds.Contains(s.ModuleKind));
+    }
+
+    private static async Task<List<ScheduleView>> ViewsAsync(ToadFlowDb db, ModuleSet modules, ClaimsPrincipal user, Guid? id, string? module = null)
     {
         var query = db.Schedules.AsNoTracking();
         if (id is not null) query = query.Where(s => s.Id == id);
-        var kinds = module is null ? modules.EnabledKinds : modules.IsEnabled(module) ? modules.KindsOf(module) : [];
+        var kinds = module is null ? modules.EnabledKindsFor(user) : modules.IsEnabledFor(module, user) ? modules.KindsOf(module) : [];
         query = query.Where(s => kinds.Contains(s.ModuleKind));
         var schedules = await query.OrderBy(s => s.Name).ToListAsync();
         var ids = schedules.Select(s => s.Id).ToList();

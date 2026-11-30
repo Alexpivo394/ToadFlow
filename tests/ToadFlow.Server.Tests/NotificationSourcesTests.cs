@@ -27,7 +27,7 @@ public class NotificationSourcesTests : ServerTest
     public async Task Follow_Unfollow_CreatorFollowsByDefault()
     {
         var creator = await ClientAsync(UserRole.Operator);
-        var viewer = await ClientAsync(UserRole.Viewer);
+        var viewer = await ClientAsync(UserRole.Operator);
         var schedule = await ScheduleAsync(creator);
 
         (await creator.GetJsonAsync<List<Guid>>("/api/schedules/following")).ShouldBe([schedule.Id]);
@@ -43,8 +43,8 @@ public class NotificationSourcesTests : ServerTest
     public async Task RunFailed_NotifiesFollowersAndTrigger()
     {
         var creator = await ClientAsync(UserRole.Operator);
-        var follower = await ClientAsync(UserRole.Viewer);
-        var stranger = await ClientAsync(UserRole.Viewer);
+        var follower = await ClientAsync(UserRole.Operator);
+        var stranger = await ClientAsync(UserRole.Operator);
         var schedule = await ScheduleAsync(creator);
         (await follower.PostAsync($"/api/schedules/{schedule.Id}/follow", null)).EnsureSuccessStatusCode();
         var runId = Guid.NewGuid();

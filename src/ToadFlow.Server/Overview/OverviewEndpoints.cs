@@ -8,17 +8,19 @@ namespace ToadFlow.Server.Overview;
 
 /// <summary>
 ///     <c>GET /api/overview</c> — «Обзор»: что требует внимания, плитка на включённый модуль, сведения о сервере.
-///     <c>GET /api/server</c> — только сведения о сервере (страница «Сервер»).
+///     <c>GET /api/server</c> — только сведения о сервере (страница «Сервер», с координатора).
 /// </summary>
 public static class OverviewEndpoints
 {
     public static void MapOverview(this RouteGroupBuilder api)
     {
         api.MapGet("/overview", OverviewAsync);
-        api.MapGet("/server", (ServerStatsReader stats, CancellationToken ct) => stats.ReadAsync(ct));
         api.MapOverviewFeed();
         api.MapPost("/overview/attention/{module}/resolve", ResolveAsync).RequireAuthorization(Policies.Operator);
     }
+
+    public static void MapServerStats(this RouteGroupBuilder staff) =>
+        staff.MapGet("/server", (ServerStatsReader stats, CancellationToken ct) => stats.ReadAsync(ct));
 
     /// <summary>
     ///     «Решено» у строки ошибок модуля: ошибки до этого момента больше не считаются ни в «Требует внимания», ни в «Для вас»; новые
@@ -41,8 +43,10 @@ public static class OverviewEndpoints
         IEnumerable<IOverviewSource> sources, IServiceProvider services, HttpContext http, ILoggerFactory loggers, CancellationToken ct)
     {
         var logger = loggers.CreateLogger(typeof(OverviewEndpoints));
-        var enabled = sources.Where(s => modules.IsEnabled(s.Module))
-            .OrderBy(s => modules.Enabled.ToList().FindIndex(m => m.Name == s.Module)).ToList();
+        // Модули, скрытые от Наблюдателя, ему не показываются: ни плиток, ни строк «Требует внимания».
+        var visible = modules.EnabledFor(http.User).ToList();
+        var enabled = sources.Where(s => visible.Any(m => m.Name == s.Module))
+            .OrderBy(s => visible.FindIndex(m => m.Name == s.Module)).ToList();
 
         var attention = new List<AttentionItem>(await core.ListAsync(ct));
         var tiles = new List<OverviewTile>();
@@ -70,7 +74,8 @@ public static class OverviewEndpoints
         }
 
         var rank = Rank(http.User);
-        return new OverviewView(attention.Where(a => rank >= Rank(a.MinRole)).ToList(), tiles, await stats.ReadAsync(ct),
+        var hidden = modules.Enabled.Except(visible).Select(m => m.Name).ToHashSet();
+        return new OverviewView(attention.Where(a => rank >= Rank(a.MinRole) && (a.Module is null || !hidden.Contains(a.Module))).ToList(), tiles, await stats.ReadAsync(ct),
             await pulse.ReadAsync(ct));
     }
 

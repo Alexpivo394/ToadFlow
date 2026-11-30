@@ -14,7 +14,7 @@ public class FamiliesSettingsTests : ServerTest
     [Test]
     public async Task Settings_Defaults()
     {
-        var settings = await (await ClientAsync(UserRole.Viewer)).GetJsonAsync<FamiliesSettings>("/api/families/settings");
+        var settings = await (await ClientAsync(UserRole.Operator)).GetJsonAsync<FamiliesSettings>("/api/families/settings");
 
         settings.ShouldBe(new FamiliesSettings("", "_На проверке", 10, null));
     }

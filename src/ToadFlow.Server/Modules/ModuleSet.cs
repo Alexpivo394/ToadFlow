@@ -1,3 +1,6 @@
+using System.Security.Claims;
+using ToadFlow.Contracts;
+
 namespace ToadFlow.Server.Modules;
 
 /// <summary>
@@ -40,6 +43,18 @@ public sealed class ModuleSet
 
     /// <summary>Виды заданий всех включённых модулей.</summary>
     public IReadOnlyList<string> EnabledKinds => Enabled.SelectMany(m => m.Kinds).ToList();
+
+    /// <summary>Включённые модули, которые видит пользователь: Наблюдателю — без <see cref="IServerModule.HiddenFromViewer" />.</summary>
+    public IReadOnlyList<IServerModule> EnabledFor(ClaimsPrincipal user) =>
+        IsViewer(user) ? Enabled.Where(m => !m.HiddenFromViewer).ToList() : Enabled;
+
+    public bool IsEnabledFor(string name, ClaimsPrincipal user) => EnabledFor(user).Any(m => m.Name == name);
+
+    /// <summary>Виды заданий включённых модулей, которые видит пользователь.</summary>
+    public IReadOnlyList<string> EnabledKindsFor(ClaimsPrincipal user) => EnabledFor(user).SelectMany(m => m.Kinds).ToList();
+
+    /// <summary>Наблюдатель: ему не видны скрытые модули и запуски без модуля («Ферма»).</summary>
+    public static bool IsViewer(ClaimsPrincipal user) => user.IsInRole(nameof(UserRole.Viewer));
 
     /// <summary>
     ///     Разбирает настройку <c>Modules</c>: имена через запятую, без учёта регистра и пробелов, пустые и повторы отбрасываются.

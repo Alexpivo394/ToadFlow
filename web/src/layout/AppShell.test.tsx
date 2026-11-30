@@ -91,10 +91,10 @@ describe('AppShell', () => {
   });
 
   it('clicking a space opens its first visible page', async () => {
-    as('Viewer', '/');
+    as('Operator', '/');
 
     const link = within(await rail()).getByRole('link', { name: 'Администрирование' });
-    expect(link.getAttribute('href')).toBe('/admin/modules');
+    expect(link.getAttribute('href')).toBe('/admin/users');
     fireEvent.click(within(await rail()).getByRole('link', { name: 'Ферма' }));
     expect(await screen.findByRole('group', { name: 'Ферма' })).toBeTruthy();
   });

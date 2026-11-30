@@ -16,7 +16,7 @@ public class EventsTests : ServerTest
     [Test]
     public async Task Publish_ScheduleChanged_WritesSystemEvent()
     {
-        var viewer = await ClientAsync(UserRole.Viewer);
+        var viewer = await ClientAsync(UserRole.Operator);
         var events = Server.Services.GetRequiredService<IDomainEvents>();
 
         events.Publish(new ScheduleChanged(new Actor(ActorKind.User, "Иван Петров"), Guid.NewGuid(), "Школа №5 — NWC", "повтор 6 ч → 4 ч"));
@@ -32,7 +32,7 @@ public class EventsTests : ServerTest
     [Test]
     public async Task Publish_JobChanged_NotWrittenToSystemEvents()
     {
-        var viewer = await ClientAsync(UserRole.Viewer);
+        var viewer = await ClientAsync(UserRole.Operator);
         var events = Server.Services.GetRequiredService<IDomainEvents>();
 
         events.Publish(new JobChanged(Actor.System, Guid.NewGuid(), Guid.NewGuid()));
@@ -48,7 +48,7 @@ public class EventsTests : ServerTest
     [Test]
     public async Task Events_PagedByBefore()
     {
-        var viewer = await ClientAsync(UserRole.Viewer);
+        var viewer = await ClientAsync(UserRole.Operator);
         var events = Server.Services.GetRequiredService<IDomainEvents>();
         for (var i = 0; i < 3; i++) events.Publish(new SettingsChanged(Actor.System, $"изменение {i}"));
 

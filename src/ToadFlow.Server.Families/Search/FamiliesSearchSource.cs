@@ -12,6 +12,7 @@ internal sealed class FamiliesSearchSource : ISearchSource
 {
     public async Task<IReadOnlyList<SearchHit>> SearchAsync(IServiceProvider services, ClaimsPrincipal user, string q, CancellationToken ct)
     {
+        if (ToadFlow.Server.Modules.ModuleSet.IsViewer(user)) return []; // семейства Наблюдателю закрыты
         var db = services.GetRequiredService<ToadFlowDb>();
         var like = GlobalSearch.Like(q.ToLowerInvariant());
         var hits = await db.Set<FamilyCard>().AsNoTracking().Visible(user, null, false).Where(c => EF.Functions.Like(c.SearchText, like, @"\"))

@@ -12,6 +12,7 @@ const PresetsPage = lazy(() => import('../pages/export/PresetsPage').then((m) =>
 export const exportSpace: Space = {
   id: 'export',
   module: 'export',
+  minRole: 'Operator',
   label: t.nav.exportSpace,
   short: t.nav.shortExport,
   icon: IconFileExport,

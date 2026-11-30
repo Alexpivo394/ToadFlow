@@ -4,6 +4,7 @@ import { useApi } from '../../api/queries';
 import type { AgentView, InstanceStatus } from '../../api/types';
 import { YearBadge } from '../../components/ui';
 import { formatRelative } from '../../lib/format';
+import { useCanOpen } from '../../spaces/useSpaces';
 
 /** «идёт 12 мин», «идёт 1 ч 5 мин». */
 function running(since: string | null, now: Date): string {
@@ -61,12 +62,14 @@ export function AgentsNow() {
   const agents = useApi<AgentView[]>(['agents'], '/api/agents', { refetchInterval: 15_000 });
   const now = new Date();
   const list = agents.data ?? [];
+  const canOpen = useCanOpen();
   return (
     <section aria-label="Агенты прямо сейчас">
       <Text fw={650} mb="xs">Агенты прямо сейчас</Text>
       {agents.data && list.length === 0 ? (
         <Text c="dimmed" size="sm">
-          Агенты не подключены — <Anchor component={Link} to="/farm/agents">подключить</Anchor>
+          Агенты не подключены
+          {canOpen('/farm/agents') && <> — <Anchor component={Link} to="/farm/agents">подключить</Anchor></>}
         </Text>
       ) : (
         <SimpleGrid cols={{ base: 1, sm: 2, xl: 3 }} spacing="sm">

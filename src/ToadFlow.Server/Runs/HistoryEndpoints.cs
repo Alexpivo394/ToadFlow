@@ -1,4 +1,5 @@
 using System.Linq.Expressions;
+using System.Security.Claims;
 using System.Text;
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
@@ -88,29 +89,30 @@ public static class HistoryEndpoints
 {
     public static void MapHistory(this RouteGroupBuilder api)
     {
-        api.MapGet("/runs", async ([AsParameters] HistoryFilter filter, ToadFlowDb db, ModuleSet modules, TimeProvider time) =>
+        api.MapGet("/runs", async ([AsParameters] HistoryFilter filter, ToadFlowDb db, ModuleSet modules, TimeProvider time, HttpContext http) =>
         {
             if (filter.SortError is { } error) return Results.BadRequest(new { error });
-            var query = FilterRuns(db, modules, filter);
+            var query = FilterRuns(db, modules, filter, http.User);
             var total = await query.CountAsync();
             var runs = await SortRuns(query, filter).Skip(filter.Skip).Take(filter.Take).ToListAsync();
             return Results.Ok(new Page<RunRow>(await RowsAsync(db, runs, time.GetUtcNow()), total));
         });
 
-        api.MapGet("/runs/{id:guid}", async (Guid id, ToadFlowDb db, AgentRegistry registry, TimeProvider time) =>
+        api.MapGet("/runs/{id:guid}", async (Guid id, ToadFlowDb db, AgentRegistry registry, TimeProvider time, ModuleSet modules, HttpContext http) =>
         {
             var run = await db.Runs.AsNoTracking().SingleOrDefaultAsync(r => r.Id == id);
             if (run is null) return Results.NotFound();
+            if (!CanSeeRun(modules, http.User, run.ModuleName)) return Results.StatusCode(StatusCodes.Status403Forbidden);
 
             var jobs = await db.Jobs.AsNoTracking().Where(j => j.RunId == id).OrderBy(j => j.ModelName).ToListAsync();
             var row = (await RowsAsync(db, [run], time.GetUtcNow())).Single();
             return Results.Ok(new RunDetails(row, await JobRowsAsync(db, registry, jobs, new Dictionary<Guid, string> { [run.Id] = run.Name })));
         });
 
-        api.MapGet("/jobs", async ([AsParameters] HistoryFilter filter, ToadFlowDb db, ModuleSet modules, AgentRegistry registry) =>
+        api.MapGet("/jobs", async ([AsParameters] HistoryFilter filter, ToadFlowDb db, ModuleSet modules, AgentRegistry registry, HttpContext http) =>
         {
             if (filter.SortError is { } error) return Results.BadRequest(new { error });
-            var query = FilterJobs(db, modules, filter);
+            var query = FilterJobs(db, modules, filter, http.User);
             var total = await query.CountAsync();
             var jobs = await SortJobs(query, filter).Skip(filter.Skip).Take(filter.Take).ToListAsync();
             var runIds = jobs.Select(j => j.RunId).Distinct().ToList();
@@ -118,14 +120,19 @@ public static class HistoryEndpoints
             return Results.Ok(new Page<JobRow>(await JobRowsAsync(db, registry, jobs, names), total));
         });
 
-        api.MapGet("/jobs/{id:guid}/log", async (Guid id, ToadFlowDb db) =>
-            await db.JobLogLines.AsNoTracking().Where(l => l.JobId == id).OrderBy(l => l.Id)
+        api.MapGet("/jobs/{id:guid}/log", async (Guid id, ToadFlowDb db, ModuleSet modules, HttpContext http) =>
+        {
+            var kind = await db.Jobs.AsNoTracking().Where(j => j.Id == id).Select(j => j.ModuleKind).SingleOrDefaultAsync();
+            if (kind is not null && !CanSeeKind(modules, http.User, kind)) return Results.StatusCode(StatusCodes.Status403Forbidden);
+            return Results.Ok(await db.JobLogLines.AsNoTracking().Where(l => l.JobId == id).OrderBy(l => l.Id)
                 .Select(l => new LogLineView(l.At, l.Stage, l.Text)).ToListAsync());
+        });
 
-        api.MapGet("/jobs/{id:guid}/log.txt", async (Guid id, ToadFlowDb db, ISettingsStore settings) =>
+        api.MapGet("/jobs/{id:guid}/log.txt", async (Guid id, ToadFlowDb db, ISettingsStore settings, ModuleSet modules, HttpContext http) =>
         {
             var job = await db.Jobs.AsNoTracking().SingleOrDefaultAsync(j => j.Id == id);
             if (job is null) return Results.NotFound();
+            if (!CanSeeKind(modules, http.User, job.ModuleKind)) return Results.StatusCode(StatusCodes.Status403Forbidden);
 
             var timeZone = (await settings.GetAsync()).TimeZone;
             var lines = await db.JobLogLines.AsNoTracking().Where(l => l.JobId == id).OrderBy(l => l.Id).ToListAsync();
@@ -176,19 +183,29 @@ public static class HistoryEndpoints
         return sorted.ThenBy(j => j.ModelName);
     }
 
-    private static IQueryable<Run> FilterRuns(ToadFlowDb db, ModuleSet modules, HistoryFilter filter)
+    /// <summary>Запуск модуля, который пользователь видит; запуск без модуля («Ферма») — не Наблюдателю.</summary>
+    private static bool CanSeeRun(ModuleSet modules, ClaimsPrincipal user, string? module) =>
+        module is null ? !ModuleSet.IsViewer(user) : !modules.IsEnabled(module) || modules.IsEnabledFor(module, user);
+
+    /// <summary>Задание вида, который пользователь видит (вид неизвестного или выключенного модуля — как раньше, открыт).</summary>
+    private static bool CanSeeKind(ModuleSet modules, ClaimsPrincipal user, string kind) =>
+        modules.NameOfKind(kind) is not { } module || !modules.IsEnabled(module) || modules.IsEnabledFor(module, user);
+
+    private static IQueryable<Run> FilterRuns(ToadFlowDb db, ModuleSet modules, HistoryFilter filter, ClaimsPrincipal user)
     {
         var query = db.Runs.AsNoTracking();
         // Модуль задан — только его запуски; не задан — запуски включённых модулей и те, что отнести не к чему («Ферма»).
+        // Наблюдателю — без модулей, скрытых от него, и без «Фермы».
         if (filter.Module is { } module)
         {
-            var only = modules.IsEnabled(module) ? module : null;
+            var only = modules.IsEnabledFor(module, user) ? module : null;
             query = query.Where(r => r.ModuleName != null && r.ModuleName == only);
         }
         else
         {
-            var enabled = modules.Enabled.Select(m => m.Name).ToList();
-            query = query.Where(r => r.ModuleName == null || enabled.Contains(r.ModuleName));
+            var enabled = modules.EnabledFor(user).Select(m => m.Name).ToList();
+            var farm = !ModuleSet.IsViewer(user);
+            query = query.Where(r => (farm && r.ModuleName == null) || (r.ModuleName != null && enabled.Contains(r.ModuleName)));
         }
 
         if (filter.From is { } from) query = query.Where(r => r.CreatedAt >= from.ToUniversalTime());
@@ -205,10 +222,10 @@ public static class HistoryEndpoints
         return query;
     }
 
-    private static IQueryable<Job> FilterJobs(ToadFlowDb db, ModuleSet modules, HistoryFilter filter)
+    private static IQueryable<Job> FilterJobs(ToadFlowDb db, ModuleSet modules, HistoryFilter filter, ClaimsPrincipal user)
     {
         var query = db.Jobs.AsNoTracking();
-        var kinds = filter.Module is { } module ? modules.IsEnabled(module) ? modules.KindsOf(module) : [] : modules.EnabledKinds;
+        var kinds = filter.Module is { } module ? modules.IsEnabledFor(module, user) ? modules.KindsOf(module) : [] : modules.EnabledKindsFor(user);
         query = query.Where(j => kinds.Contains(j.ModuleKind));
         if (filter.From is { } from) query = query.Where(j => j.CreatedAt >= from.ToUniversalTime());
         if (filter.To is { } to) query = query.Where(j => j.CreatedAt <= to.ToUniversalTime());

@@ -13,6 +13,7 @@ const EventsPage = lazy(() => import('../pages/admin/EventsPage').then((m) => ({
 /** Администрирование: пользователи, модули, сервер, журнал действий. */
 export const adminSpace: Space = {
   id: 'admin',
+  minRole: 'Operator',
   label: t.nav.admin,
   short: t.nav.shortAdmin,
   icon: IconSettings,

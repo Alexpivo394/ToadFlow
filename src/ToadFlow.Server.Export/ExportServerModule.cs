@@ -12,6 +12,8 @@ public sealed class ExportServerModule : IServerModule
 {
     public string Name => "export";
 
+    public bool HiddenFromViewer => true;
+
     public string Title => "Выгрузка";
 
     /// <summary>

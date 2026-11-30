@@ -5,7 +5,7 @@ import { useAuth } from '../../auth/AuthContext';
 import { PageTitle } from '../../components/ui';
 import { t } from '../../i18n/ru';
 import { moduleInfo, type ModuleName } from '../../spaces/modules';
-import { useModules } from '../../spaces/useSpaces';
+import { useCanOpen, useModules } from '../../spaces/useSpaces';
 import { AgentsNow } from './AgentsNow';
 import { AttentionBlock } from './AttentionBlock';
 import { HeroBanner } from './HeroBanner';
@@ -25,6 +25,9 @@ export function OverviewPage() {
   const data = overview.data;
   const { user } = useAuth();
   const modules = useModules();
+  const canOpen = useCanOpen();
+  // Плитки модулей, закрытых пользователю (Наблюдателю — выгрузка, семейства), не показываем.
+  const tiles = (data?.tiles ?? []).filter((tile) => canOpen(tile.link));
   const titleOf = (module: string) => moduleInfo[module as ModuleName]?.title ?? modules.find((m) => m.name === module)?.title ?? module;
 
   return (
@@ -34,9 +37,9 @@ export function OverviewPage() {
         {data?.pulse && <HeroBanner pulse={data.pulse} attention={data.attention} tiles={data.tiles} userName={user?.displayName || user?.login || ''} />}
         <TodayBlock hideEmpty />
         <AttentionBlock items={data?.attention} />
-        {data && data.tiles.length > 0 && (
-          <SimpleGrid cols={{ base: 1, sm: 2, lg: Math.min(data.tiles.length, 4) }}>
-            {data.tiles.map((tile) => (
+        {tiles.length > 0 && (
+          <SimpleGrid cols={{ base: 1, sm: 2, lg: Math.min(tiles.length, 4) }}>
+            {tiles.map((tile) => (
               <ModuleTile key={tile.module} tile={tile} title={titleOf(tile.module)} />
             ))}
           </SimpleGrid>

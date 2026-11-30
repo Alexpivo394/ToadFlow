@@ -49,7 +49,7 @@ public class HistoryTests : ServerTest
     [Test]
     public async Task Runs_FilterByStatusAndSearch()
     {
-        var viewer = await ClientAsync(UserRole.Viewer);
+        var viewer = await ClientAsync(UserRole.Operator);
         await SeedAsync((db, run) => Finished(db, run.Id, "ЖК-Юг_ОВ.rvt", JobStatus.Failed), "ЖК Юг");
         await SeedAsync((db, run) => Finished(db, run.Id, "Школа_АР.rvt", JobStatus.Succeeded), "Школа");
 
@@ -65,7 +65,7 @@ public class HistoryTests : ServerTest
     [Test]
     public async Task RunDetails_IncludesExportResultAndWaitingForRevit()
     {
-        var viewer = await ClientAsync(UserRole.Viewer);
+        var viewer = await ClientAsync(UserRole.Operator);
         Guid runId = default;
         await SeedAsync((db, run) =>
         {
@@ -87,7 +87,7 @@ public class HistoryTests : ServerTest
     [Test]
     public async Task Jobs_AllModelsTab_FilterByStatus()
     {
-        var viewer = await ClientAsync(UserRole.Viewer);
+        var viewer = await ClientAsync(UserRole.Operator);
         await SeedAsync((db, run) =>
         {
             Finished(db, run.Id, "А.rvt", JobStatus.Failed);
@@ -103,7 +103,7 @@ public class HistoryTests : ServerTest
     [Test]
     public async Task LogTxt_FormatsLocalTime()
     {
-        var viewer = await ClientAsync(UserRole.Viewer);
+        var viewer = await ClientAsync(UserRole.Operator);
         Guid jobId = default;
         await SeedAsync((db, run) =>
         {

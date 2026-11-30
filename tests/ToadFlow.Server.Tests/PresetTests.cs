@@ -13,7 +13,7 @@ public class PresetTests : ServerTest
     [Test]
     public async Task Presets_DefaultSeeded()
     {
-        var presets = await (await ClientAsync(UserRole.Viewer)).GetJsonAsync<PresetView[]>("/api/export/presets");
+        var presets = await (await ClientAsync(UserRole.Operator)).GetJsonAsync<PresetView[]>("/api/export/presets");
 
         var preset = presets.ShouldHaveSingleItem();
         preset.Name.ShouldBe("Стандарт");

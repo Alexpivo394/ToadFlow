@@ -38,6 +38,12 @@ public interface IServerModule
     /// </summary>
     bool HasJobs => true;
 
+    /// <summary>
+    ///     Наблюдатель модуля не видит: маршруты <see cref="MapEndpoints" /> — с координатора, <see cref="MapMemberEndpoints" /> —
+    ///     проектировщику и координатору; расписаний, запусков и заданий модуля нет в общих списках и в быстром поиске.
+    /// </summary>
+    bool HiddenFromViewer => false;
+
     /// <summary>Задания пишут результат в папку результатов расписания; false — папка не нужна, её можно не указывать.</summary>
     bool UsesOutputFolder => true;
 
@@ -45,7 +51,7 @@ public interface IServerModule
 
     void ConfigureModel(ModelBuilder model);
 
-    /// <param name="api">Группа <c>/api</c>; по умолчанию требует роль Наблюдатель.</param>
+    /// <param name="api">Группа <c>/api</c>; по умолчанию требует роль Наблюдатель, у <see cref="HiddenFromViewer" /> — Координатор.</param>
     void MapEndpoints(RouteGroupBuilder api);
 
     /// <param name="members">

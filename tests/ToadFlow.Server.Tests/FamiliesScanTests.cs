@@ -497,7 +497,7 @@ public class FamiliesScanTests : ServerTest
         await library.ScanAsync(File(@"ОВ\Клапан.rfa", "a"));
         await library.ScanAsync(File(@"ОВ\Клапан.rfa", "a"), File(@"ВК\Клапан.rfa", "b"));
 
-        var issues = await (await ClientAsync(UserRole.Viewer)).GetJsonAsync<FamilyIssueView[]>("/api/families/issues?open=true");
+        var issues = await (await ClientAsync(UserRole.Operator)).GetJsonAsync<FamilyIssueView[]>("/api/families/issues?open=true");
 
         var issue = issues.ShouldHaveSingleItem();
         (issue.Kind, issue.CardName, issue.RelativePath).ShouldBe((IssueKind.NameConflict, "Клапан", @"ВК\Клапан.rfa"));
@@ -516,7 +516,7 @@ public class FamiliesAgentsTests : ServerTest
         await using var old = await FakeAgent.RegisterAsync(Server, admin, "OLD-AGENT");
         await old.ConnectAsync("2.4.0", [ModuleKinds.Export], new InstalledRevitDto(2022, true));
 
-        var agents = await (await ClientAsync(UserRole.Viewer)).GetJsonAsync<ToadFlow.Server.Families.Scan.LibraryAgent[]>("/api/families/agents");
+        var agents = await (await ClientAsync(UserRole.Operator)).GetJsonAsync<ToadFlow.Server.Families.Scan.LibraryAgent[]>("/api/families/agents");
 
         agents.ShouldBe([new ToadFlow.Server.Families.Scan.LibraryAgent(library.Agent.Id, "BIM-LIB-01", true)]);
     }

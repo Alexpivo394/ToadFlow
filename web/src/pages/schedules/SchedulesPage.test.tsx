@@ -46,9 +46,12 @@ describe('SchedulesPage', () => {
 });
 
 describe('SchedulesPage for a viewer', () => {
+  // Выгрузку Наблюдатель не видит — смотрит расписание LOI.
   it('hides every editing control', async () => {
-    renderApp('/export/schedules/s1', {
+    renderApp('/loi/schedules/s1', {
       ...responses,
+      '/api/schedules': [{ ...schedule, moduleKind: 'loi', moduleSettings: { profileId: 'p1', viewName: null, worksetKeyword: null, skipLinks: true, problemsOnly: false, historyFile: '' } }],
+      '/api/loi/profiles': [],
       '/api/auth/me': { id: 'u3', login: 'gip', displayName: 'Гость ГИП', role: 'Viewer', isDisabled: false, lastLoginAt: null },
     });
 

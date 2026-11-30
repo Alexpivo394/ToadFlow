@@ -56,7 +56,7 @@ public class ExportModuleValidationTests : ServerTest
     public async Task Validate_NwcWithoutViewName_Error()
     {
         var module = Server.Services.GetServices<IServerModule>().Single(m => m.Kind == "export");
-        var presetId = (await (await ClientAsync(Contracts.UserRole.Viewer)).GetJsonAsync<PresetView[]>("/api/export/presets")).Single().Id;
+        var presetId = (await (await ClientAsync(Contracts.UserRole.Operator)).GetJsonAsync<PresetView[]>("/api/export/presets")).Single().Id;
         using var settings = JsonDocument.Parse($$$"""{"presetId":"{{{presetId}}}","overrides":{"nwcViewName":" "}}""");
 
         var errors = await module.ValidateSettingsAsync(settings.RootElement, Server.Services, CancellationToken.None);

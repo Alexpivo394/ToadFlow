@@ -84,17 +84,21 @@ public static class ServerSetup
         members.MapModuleMemberEndpoints(app.Services);
 
         var api = members.MapGroup("").RequireAuthorization(Policies.Viewer);
+        // Ферма и администрирование — с координатора; Наблюдателю из них остаются только то, что нужно «Обзору», LOI и коллизиям:
+        // список агентов, источники, общие настройки, расписания и история своих модулей.
+        var staff = api.MapGroup("").RequireAuthorization(Policies.Operator);
         api.MapUsers();
-        api.MapEvents();
+        staff.MapEvents();
         api.MapSettings();
-        api.MapNaming();
+        staff.MapNaming();
         api.MapSources();
         api.MapAgents();
         api.MapSchedules();
         api.MapRunCommands();
         api.MapHistory();
         api.MapOverview();
-        api.MapFarmSummary();
+        staff.MapFarmSummary();
+        staff.MapServerStats();
         api.MapInstances();
         api.MapModules(app.Services);
 

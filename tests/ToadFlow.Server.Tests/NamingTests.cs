@@ -64,7 +64,7 @@ public class NamingTests : ServerTest
             await db.SaveChangesAsync();
         });
 
-        var naming = await (await ClientAsync(UserRole.Viewer)).GetJsonAsync<NamingConfig>("/api/naming");
+        var naming = await (await ClientAsync(UserRole.Operator)).GetJsonAsync<NamingConfig>("/api/naming");
 
         naming.Entries.ShouldHaveSingleItem().Tokens.ShouldBe("OLD");
     }
@@ -100,10 +100,13 @@ public class NamingTests : ServerTest
     }
 
     [Test]
-    public async Task Preview_ByViewer_Ok()
+    public async Task Preview_ByCoordinator_Ok_ByViewer_403()
     {
-        var response = await (await ClientAsync(UserRole.Viewer)).PostJsonAsync("/api/naming/preview", new { names = new[] { "POL_AR" } });
+        var response = await (await ClientAsync(UserRole.Operator)).PostJsonAsync("/api/naming/preview", new { names = new[] { "POL_AR" } });
 
         response.StatusCode.ShouldBe(HttpStatusCode.OK);
+        // Именование — часть «Фермы»: Наблюдатель его не видит.
+        (await (await ClientAsync(UserRole.Viewer)).PostJsonAsync("/api/naming/preview", new { names = new[] { "POL_AR" } })).StatusCode
+            .ShouldBe(HttpStatusCode.Forbidden);
     }
 }

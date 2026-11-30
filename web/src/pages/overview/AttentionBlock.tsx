@@ -3,6 +3,7 @@ import { Group, Loader } from '@mantine/core';
 import { IconCircleCheck } from '@tabler/icons-react';
 import type { AttentionItem } from '../../api/types';
 import { useAuth } from '../../auth/AuthContext';
+import { useCanOpen } from '../../spaces/useSpaces';
 import { ResolveButton } from './ResolveButton';
 
 /**
@@ -12,6 +13,7 @@ import { ResolveButton } from './ResolveButton';
  */
 export function AttentionBlock({ items }: { items: AttentionItem[] | undefined }) {
   const { can } = useAuth();
+  const canOpen = useCanOpen();
   const sorted = [...(items ?? [])].sort((a, b) => (a.level === b.level ? 0 : a.level === 'Problem' ? -1 : 1));
 
   return (
@@ -25,11 +27,17 @@ export function AttentionBlock({ items }: { items: AttentionItem[] | undefined }
         </span>
       ) : (
         sorted.map((item) => {
-          const chip = (
-            <Link key={item.text + item.link} to={item.link} className="ov-chip" data-level={item.level}>
+          const content = (
+            <>
               <span className="ov-dot" data-tone={item.level === 'Problem' ? 'bad' : 'todo'} />
               {item.text}
-            </Link>
+            </>
+          );
+          // Раздел закрыт пользователю (Наблюдателю — ферма) — плашка без ссылки.
+          const chip = canOpen(item.link) ? (
+            <Link key={item.text + item.link} to={item.link} className="ov-chip" data-level={item.level}>{content}</Link>
+          ) : (
+            <span key={item.text + item.link} className="ov-chip" data-level={item.level}>{content}</span>
           );
           if (!item.resolveKey || !can('Operator')) return chip;
           return (

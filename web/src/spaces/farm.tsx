@@ -13,6 +13,7 @@ const NamingPage = lazy(() => import('../pages/farm/NamingPage').then((m) => ({ 
 /** Ферма — общее для всех модулей: агенты, очередь всех заданий, источники моделей, именование моделей. */
 export const farmSpace: Space = {
   id: 'farm',
+  minRole: 'Operator',
   label: t.nav.farm,
   short: t.nav.shortFarm,
   icon: IconServer2,

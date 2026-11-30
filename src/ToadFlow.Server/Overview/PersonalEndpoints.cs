@@ -32,7 +32,9 @@ public static class PersonalEndpoints
             }
         }
 
-        return new PersonalView(items.Where(i => i.Count > 0).OrderBy(i => i.Tone).ToList());
+        // Модули, скрытые от Наблюдателя (подписка могла остаться с прежних времён), ему не показываются.
+        var hidden = modules.Enabled.Except(modules.EnabledFor(http.User)).Select(m => m.Name).ToHashSet();
+        return new PersonalView(items.Where(i => i.Count > 0 && !hidden.Contains(i.Module ?? i.ResolveKey ?? "")).OrderBy(i => i.Tone).ToList());
     }
 
     /// <summary>

@@ -54,7 +54,7 @@ public class FamiliesCardTests : ServerTest
 
         (await designer.GetAsync($"/api/families/{id}")).StatusCode.ShouldBe(HttpStatusCode.NotFound);
         (await designer.GetAsync($"/api/families/{id}?unreviewed=true")).StatusCode.ShouldBe(HttpStatusCode.OK);
-        (await (await ClientAsync(UserRole.Viewer)).GetAsync($"/api/families/{id}")).StatusCode.ShouldBe(HttpStatusCode.OK);
+        (await (await ClientAsync(UserRole.Operator)).GetAsync($"/api/families/{id}")).StatusCode.ShouldBe(HttpStatusCode.OK);
     }
 
     [Test]
@@ -74,7 +74,7 @@ public class FamiliesCardTests : ServerTest
         var id = await CardIdAsync("Клапан");
 
         var designer = await (await ClientAsync(UserRole.Designer)).GetJsonAsync<FamilyCardView>($"/api/families/{id}");
-        var viewer = await (await ClientAsync(UserRole.Viewer)).GetJsonAsync<FamilyCardView>($"/api/families/{id}");
+        var viewer = await (await ClientAsync(UserRole.Operator)).GetJsonAsync<FamilyCardView>($"/api/families/{id}");
 
         designer.Versions.Select(v => v.Hash).ShouldBe([Hash("a")]);
         viewer.Versions.Count.ShouldBe(2);

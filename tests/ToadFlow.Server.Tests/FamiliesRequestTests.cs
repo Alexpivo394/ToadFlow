@@ -205,7 +205,7 @@ public class FamiliesRequestTests : ServerTest
 
         var file = (await ViewAsync(designer, created.Id)).Files.Single();
         (file.FileName, file.Size, file.UploadedByName).ShouldBe(("Каталог ДУ50.pdf", 14L, "Тест Designer"));
-        var download = await (await ClientAsync(UserRole.Viewer)).GetAsync($"/api/families/requests/{created.Id}/files/{file.Id}");
+        var download = await (await ClientAsync(UserRole.Operator)).GetAsync($"/api/families/requests/{created.Id}/files/{file.Id}");
         download.StatusCode.ShouldBe(HttpStatusCode.OK);
         (await download.Content.ReadAsByteArrayAsync()).ShouldBe("каталог"u8.ToArray());
         download.Content.Headers.ContentDisposition!.DispositionType.ShouldBe("attachment");

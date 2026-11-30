@@ -23,7 +23,7 @@ public class OverviewFeedTests : ServerTest
         };
     }
 
-    private async Task<FeedItem[]> FeedAsync(UserRole role = UserRole.Viewer) =>
+    private async Task<FeedItem[]> FeedAsync(UserRole role = UserRole.Operator) =>
         await (await ClientAsync(role)).GetJsonAsync<FeedItem[]>("/api/overview/feed");
 
     private static void Job(ToadFlowDb db, string model, JobStatus status, DateTimeOffset at, Guid? agentId = null)
