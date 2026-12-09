@@ -32,6 +32,7 @@ public enum BulkAction
 /// <param name="Scope">Только для «Моих»: <c>tofix</c>, <c>taken</c>, <c>all</c>.</param>
 /// <param name="Object">Только для «Моих»: проект.</param>
 /// <param name="Since">Только для «Моих»: новые.</param>
+/// <param name="SetPair">Пара наборов проверки <see cref="Check" /> (<c>{A:N}|{B:N}</c>).</param>
 public sealed record BulkFilter(
     string? Status = null,
     string? Check = null,
@@ -47,7 +48,8 @@ public sealed record BulkFilter(
     bool My = false,
     string? Scope = null,
     string? Object = null,
-    string? Since = null);
+    string? Since = null,
+    string? SetPair = null);
 
 /// <summary>Массовое действие: ровно одно из <see cref="Ids" /> и <see cref="Filter" />.</summary>
 /// <param name="ExpectedCount">С <see cref="Filter" /> обязательно: сколько коллизий человек видел под фильтром; не совпало — 409, ничего не меняется.</param>
@@ -170,15 +172,15 @@ public static class BulkEndpoints
         if (!filter.My)
         {
             var names = await CollisionEndpoints.ModelNamesAsync(db, partId, ct);
-            return new CollisionFilter(filter.Status, filter.Check, filter.Discipline, filter.Pair, filter.Assignee, filter.Level, filter.Model, filter.Q,
-                    filter.StuckDays, filter.Element, filter.Category)
-                .Apply(db.Set<ClashCollision>().Where(c => c.PartId == partId), db, names, now);
+            return await CollisionEndpoints.PartQueryAsync(db, partId, new CollisionFilter(filter.Status, filter.Check, filter.Discipline, filter.Pair,
+                filter.Assignee, filter.Level, filter.Model, filter.Q, filter.StuckDays, filter.Element, filter.Category), filter.SetPair, names, now, ct,
+                tracking: true);
         }
 
         var (disciplines, state) = await MyEndpoints.UserAsync(db, actor.UserId, ct);
         var parts = (await MyCollisions.PartsAsync(db, ct)).Where(p => p.Id == partId).ToList();
         var my = new MyFilter(filter.Scope, filter.Status, filter.Object, partId, filter.Pair, filter.Level, filter.Model, filter.Since, filter.Element,
-            filter.Category, filter.Q);
+            filter.Category, filter.Q, filter.Check);
         var models = await MyEndpoints.ModelKeysAsync(db, filter.Model, ct);
         // «Мои» читают без отслеживания; массовое действие меняет коллизии — те же строки по Id, с отслеживанием.
         var ids = MyCollisions.Query(db, disciplines, parts, my, MyCollisions.Mark(state, now), actor.UserId, models).Select(c => c.Id);

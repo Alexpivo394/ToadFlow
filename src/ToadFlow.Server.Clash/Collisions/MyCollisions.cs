@@ -48,7 +48,8 @@ public sealed record MyFilter(
     string? Since = null,
     string? Element = null,
     string? Category = null,
-    string? Q = null);
+    string? Q = null,
+    string? Check = null);
 
 /// <summary>
 ///     «Мои коллизии» — одна выборка для веба и плагина. Коллизия моя, если хотя бы один её элемент из модели моего раздела;
@@ -95,6 +96,7 @@ public static class MyCollisions
 
         if (Statuses(filter.Status) is { } statuses) query = query.Where(c => statuses.Contains(c.Status));
         if (!string.IsNullOrWhiteSpace(filter.Pair)) query = query.Where(c => c.DisciplinePair == filter.Pair);
+        if (!string.IsNullOrWhiteSpace(filter.Check)) query = query.Where(c => c.Checks.Contains(filter.Check));
         query = CollisionFilter.ByLevel(query, filter.Level);
 
         if (modelKeys is not null) query = CollisionFilter.ByModels(query, modelKeys);

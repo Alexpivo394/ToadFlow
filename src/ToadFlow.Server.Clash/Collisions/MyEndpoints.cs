@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using ToadFlow.Server.Auth;
 using ToadFlow.Server.Clash.Parts;
+using ToadFlow.Server.Clash.Reports;
 using ToadFlow.Server.Data;
 using ToadFlow.Server.Data.Entities;
 
@@ -23,18 +24,28 @@ public static class MyEndpoints
     ///     <c>number</c> (по умолчанию) — по части и номеру, <c>depth</c> — глубже сначала, <c>new</c> — новые сначала, <c>level</c> — по
     ///     уровню снизу вверх, как в отчёте (<see cref="CollisionFilter.LevelOrderAsync" />).
     /// </param>
-    /// <param name="group"><c>element</c> — страница групп по своим элементам (<see cref="ElementGroupPage" />): стороны — разделы пользователя.</param>
+    /// <param name="group">
+    ///     <c>element</c> — страница групп по своим элементам (<see cref="ElementGroupPage" />); <c>check</c>, <c>pair</c>, <c>level</c>,
+    ///     <c>model</c> — страница групп по значению фильтра (<see cref="KeyGroupPage" />). Пар наборов в «Моих» нет: проверки разных частей.
+    /// </param>
     private static async Task<IResult> ListAsync([AsParameters] MyFilter filter, string? sort, string? group, int? page, int? pageSize, HttpContext http,
-        ToadFlowDb db, TimeProvider time, CancellationToken ct)
+        ToadFlowDb db, DisciplineOrder order, TimeProvider time, CancellationToken ct)
     {
         var grouped = ElementGroups.Requested(group);
+        var by = KeyGroups.Requested(group);
+        if (by == KeyGroups.SetPair) return Results.BadRequest(new { error = "В «Моих» нет группировки по парам наборов — откройте проверку" });
         var (disciplines, state) = await UserAsync(db, http.User.UserId(), ct);
-        if (disciplines.Length == 0) return grouped ? Results.Ok(new ElementGroupPage(0, 0, [])) : Results.Ok(new MyCollisionPage(0, []));
+        if (disciplines.Length == 0)
+            return by is not null ? Results.Ok(new KeyGroupPage(by, 0, 0, []))
+                : grouped ? Results.Ok(new ElementGroupPage(0, 0, [])) : Results.Ok(new MyCollisionPage(0, []));
         var parts = await MyCollisions.PartsAsync(db, ct);
         var models = await ModelKeysAsync(db, filter.Model, ct);
         var query = MyCollisions.Query(db, disciplines, parts, filter, MyCollisions.Mark(state, time.GetUtcNow()), http.User.UserId(), models);
         var size = Math.Clamp(pageSize ?? DraftResultEndpoints.DefaultPageSize, 1, DraftResultEndpoints.MaxPageSize);
         if (grouped) return Results.Ok(await ElementGroups.PageAsync(query, disciplines, page ?? 1, size, keys => NamesAsync(db, keys, ct), ct));
+        if (by is not null)
+            return Results.Ok(await KeyGroups.PageAsync(query, by, db, parts.Select(p => p.Id).ToList(), null, order, keys => NamesAsync(db, keys, ct),
+                page ?? 1, size, ct));
 
         var total = await query.CountAsync(ct);
         var ordered = sort switch

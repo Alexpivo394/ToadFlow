@@ -5,6 +5,7 @@ using ToadFlow.Server.Auth;
 using ToadFlow.Server.Clash.Engine;
 using ToadFlow.Server.Clash.Images;
 using ToadFlow.Server.Clash.Parts;
+using ToadFlow.Server.Clash.Reports;
 using ToadFlow.Server.Clash.Viewer;
 using ToadFlow.Server.Data;
 using ToadFlow.Server.Data.Entities;
@@ -232,13 +233,22 @@ public static class CollisionEndpoints
 
     /// <summary>Список коллизий части по <see cref="CollisionFilter" />.</summary>
     /// <param name="sort"><c>depth</c> — глубже сначала; <c>level</c> — по уровню; иначе по номеру.</param>
-    /// <param name="group"><c>element</c> — страница групп по элементу раздела <paramref name="side" /> (<see cref="ElementGroupPage" />).</param>
-    private static async Task<IResult> ListAsync(Guid id, string? sort, string? group, string? side, int? page, int? pageSize, HttpRequest request,
-        ToadFlowDb db, TimeProvider time, CancellationToken ct)
+    /// <param name="group">
+    ///     <c>element</c> — страница групп по элементу раздела <paramref name="side" /> (<see cref="ElementGroupPage" />); <c>check</c>,
+    ///     <c>setpair</c> (только с <c>check</c>), <c>pair</c>, <c>level</c>, <c>model</c> — страница групп по значению фильтра (<see cref="KeyGroupPage" />).
+    /// </param>
+    /// <param name="setpair">Пара наборов проверки <c>check</c>: <c>{A:N}|{B:N}</c>, как ключ группы <c>setpair</c>.</param>
+    private static async Task<IResult> ListAsync(Guid id, string? sort, string? group, string? side, string? setpair, int? page, int? pageSize,
+        HttpRequest request, ToadFlowDb db, DisciplineOrder order, TimeProvider time, CancellationToken ct)
     {
         var names = await ModelNamesAsync(db, id, ct);
-        var query = CollisionFilter.From(request).Apply(db.Set<ClashCollision>().AsNoTracking().Where(c => c.PartId == id), db, names, time.GetUtcNow());
+        var filter = CollisionFilter.From(request);
+        var query = await PartQueryAsync(db, id, filter, setpair, names, time.GetUtcNow(), ct);
         var size = Math.Clamp(pageSize ?? DraftResultEndpoints.DefaultPageSize, 1, DraftResultEndpoints.MaxPageSize);
+        if (KeyGroups.Requested(group) is { } by)
+            return by == KeyGroups.SetPair && string.IsNullOrWhiteSpace(filter.Check)
+                ? Results.BadRequest(new { error = KeyGroups.NeedCheck })
+                : Results.Ok(await KeyGroups.PageAsync(query, by, db, [id], filter.Check, order, _ => Task.FromResult(names), page ?? 1, size, ct));
         if (ElementGroups.Requested(group))
             return string.IsNullOrWhiteSpace(side)
                 ? Results.BadRequest(new { error = "Выберите раздел: группировать по его элементам" })
@@ -251,12 +261,13 @@ public static class CollisionEndpoints
     }
 
     /// <summary>Фасеты списка: те же параметры, что у <see cref="ListAsync" />.</summary>
-    private static async Task<IResult> FacetsAsync(Guid id, HttpRequest request, ToadFlowDb db, TimeProvider time, CancellationToken ct)
+    private static async Task<IResult> FacetsAsync(Guid id, string? setpair, HttpRequest request, ToadFlowDb db, TimeProvider time, CancellationToken ct)
     {
         var names = await ModelNamesAsync(db, id, ct);
         var (filter, now) = (CollisionFilter.From(request), time.GetUtcNow());
+        var inPair = await KeyGroups.SetPairIdsAsync(db, id, filter.Check, setpair, ct);
         IQueryable<ClashCollision> Without(CollisionFilter f) =>
-            f.Apply(db.Set<ClashCollision>().AsNoTracking().Where(c => c.PartId == id), db, names, now);
+            f.Apply(db.Set<ClashCollision>().AsNoTracking().Where(c => c.PartId == id && (inPair == null || inPair.Contains(c.Id))), db, names, now);
         return Results.Ok(await CollisionFilter.FacetsAsync(Without(filter with { Pair = null }), Without(filter with { Level = null }),
             Without(filter with { Model = null }), Without(filter with { Category = null }), _ => Task.FromResult(names), ct));
     }
@@ -431,6 +442,15 @@ public static class CollisionEndpoints
         CollisionChanges.Event(collisionId, at, user, kind, text);
 
     /// <summary>Имена моделей части по ключу (Id в форме N).</summary>
+    /// <summary>Коллизии части под фильтром и, если задана, парой наборов проверки.</summary>
+    internal static async Task<IQueryable<ClashCollision>> PartQueryAsync(ToadFlowDb db, Guid partId, CollisionFilter filter, string? setPair,
+        IReadOnlyDictionary<string, string> names, DateTimeOffset now, CancellationToken ct, bool tracking = false)
+    {
+        var inPair = await KeyGroups.SetPairIdsAsync(db, partId, filter.Check, setPair, ct);
+        var source = tracking ? db.Set<ClashCollision>() : db.Set<ClashCollision>().AsNoTracking();
+        return filter.Apply(source.Where(c => c.PartId == partId && (inPair == null || inPair.Contains(c.Id))), db, names, now);
+    }
+
     internal static async Task<Dictionary<string, string>> ModelNamesAsync(ToadFlowDb db, Guid partId, CancellationToken ct) =>
         (await db.Set<ClashPartModel>().AsNoTracking().Where(m => m.PartId == partId)
             .Join(db.Set<ClashModel>().AsNoTracking(), pm => pm.ModelId, m => m.Id, (_, m) => new { m.Id, m.Name }).ToListAsync(ct))

@@ -217,7 +217,7 @@ public static class DraftResultEndpoints
     ///     Пара наборов коллизии в проверке: первый набор стороны из группы строки и первый набор другой стороны из группы
     ///     столбца. Стороны A и B коллизии упорядочены по элементам, а не по группам, поэтому пробуются оба соответствия.
     /// </summary>
-    private static (Guid A, Guid B) SetPair(Guid[] setsA, Guid[] setsB, (Guid A, Guid B) groups, IReadOnlyDictionary<Guid, Guid> setGroups)
+    internal static (Guid A, Guid B) SetPair(Guid[] setsA, Guid[] setsB, (Guid A, Guid B) groups, IReadOnlyDictionary<Guid, Guid> setGroups)
     {
         Guid First(Guid[] sets, Guid group) => sets.FirstOrDefault(s => setGroups.TryGetValue(s, out var g) && g == group);
         var (x, y) = (First(setsA, groups.A), First(setsB, groups.B));
@@ -226,7 +226,7 @@ public static class DraftResultEndpoints
         return u != Guid.Empty && v != Guid.Empty ? (u, v) : (setsA.FirstOrDefault(), setsB.FirstOrDefault());
     }
 
-    private static string SetPairKey((Guid A, Guid B) pair) => $"{pair.A:N}|{pair.B:N}";
+    internal static string SetPairKey((Guid A, Guid B) pair) => $"{pair.A:N}|{pair.B:N}";
 
     private static Task<EngineRun?> ResultRunAsync(Guid partId, ToadFlowDb db, CancellationToken ct) =>
         db.Set<ClashPart>().AsNoTracking().Where(p => p.Id == partId && p.ResultRunId != null)
