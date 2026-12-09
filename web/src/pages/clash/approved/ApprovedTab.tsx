@@ -18,6 +18,7 @@ import { HitScene } from '../viewer/HitScene';
 import { stepIndex, useListKeyboard } from '../../../hooks/useListKeyboard';
 import { RunsDrawer } from '../reports/RunsDrawer';
 import { CollisionCard } from './CollisionCard';
+import { SplitColumn, Splitter, useStoredSize } from '../../../components/Splitter';
 
 
 const n = (value: number) => value.toLocaleString('ru-RU');
@@ -132,6 +133,9 @@ export function ApprovedTab({ partId, canEdit, canRun }: { partId: string; canEd
   const [list, setList] = useListParams({});
   const [more, setMore] = useState(false);
   const [items, setItems] = useState<ListItem[]>([]);
+  // Ширины столбцов «Проверки» и списка — «ручками», помнятся в браузере (общие для всех проверок).
+  const [checksWidth, resizeChecks, resetChecks] = useStoredSize('toadflow.clash.checks.width', 230, 150, 480);
+  const [listWidth, resizeList, resetList] = useStoredSize('toadflow.clash.list.width', 440, 320, 900);
   const versions = useApi<ApprovedVersionView[]>(['clash-parts', partId, 'versions'], `/api/clash/parts/${partId}/versions`);
   const summary = useApi<CollisionSummary>(['clash-collisions', partId, 'summary'], `/api/clash/parts/${partId}/approved/summary`);
   const part = useApi<ClashPartView>(['clash-parts', partId], `/api/clash/parts/${partId}`);
@@ -214,15 +218,16 @@ export function ApprovedTab({ partId, canEdit, canRun }: { partId: string; canEd
       )}
       <Group align="stretch" gap={0} wrap="nowrap" h="calc(100vh - 290px)" mih={560}
         style={{ border: '1px solid var(--mantine-color-default-border)', borderRadius: 8, overflow: 'hidden' }}>
-        <Box w={{ base: 200, xl: 250 }} style={{ flexShrink: 0, borderRight: '1px solid var(--mantine-color-default-border)' }}>
+        <Box w={checksWidth} style={{ flexShrink: 0 }}>
           <Group justify="space-between" px="sm" pt="sm">
             <Text size="xs" fw={700} c="dimmed" tt="uppercase">Проверки</Text>
             {check && <Button size="compact-xs" variant="subtle" onClick={() => update({ check: null, page: null })}>все</Button>}
           </Group>
           <ChecksList checks={checks} selected={check} onSelect={(key) => update({ check: key, collision: null, page: null })} />
         </Box>
+        <Splitter direction="vertical" label="Ширина списка проверок" value={checksWidth} onResize={resizeChecks} onReset={resetChecks} />
 
-        <Stack gap={0} w={{ base: 400, xl: 470 }} style={{ flexShrink: 0, borderRight: '1px solid var(--mantine-color-default-border)' }}>
+        <Stack gap={0} w={listWidth} style={{ flexShrink: 0 }}>
           <Stack gap={6} p="xs" style={{ borderBottom: '1px solid var(--mantine-color-default-border)' }}>
             <ListFilters params={list} facets={facets.data ?? undefined} fields={['q', 'status', 'pair', 'level', 'sort', 'group', 'more']} setPairEnabled={!!check}
               onChange={setList} onOpen={open} onMore={() => setMore((m) => !m)} />
@@ -254,19 +259,15 @@ export function ApprovedTab({ partId, canEdit, canRun }: { partId: string; canEd
           <CollisionList source={source} params={shown} selectedId={collisionId} onSelect={(id) => update({ collision: id })} bulk={canEdit} canEdit={canEdit}
             onParams={setList} onItems={setItems} />
         </Stack>
+        <Splitter direction="vertical" label="Ширина списка коллизий" value={listWidth} onResize={resizeList} onReset={resetList} />
 
-        <Stack gap={0} p="xs" style={{ flex: 1, minWidth: 480 }}>
+        <Stack gap={0} p="xs" style={{ flex: 1, minWidth: 420 }}>
           {collisionId ? (
-            <>
-              <Box style={{ flex: 3, minHeight: 0 }}>
-                <HitScene runId="" number={current?.number ?? 0} collisionId={collisionId} version={current?.imageVersion}
-                  title={current ? `№ ${current.number} · глубина ${Math.round(current.depthMm)} мм` : undefined} />
-              </Box>
-              <Box pt="xs" data-testid="card-column" style={{ flex: 2, minHeight: 0, overflowY: 'auto' }}>
-                <CollisionCard key={collisionId} collisionId={collisionId} canEdit={canEdit} canMerge={canRun} partId={partId} partName={part.data?.name}
-                  onShowElement={showElement} />
-              </Box>
-            </>
+            <SplitColumn storageKey="toadflow.clash.scene.share" label="Высота 3D-вида"
+              top={<HitScene runId="" number={current?.number ?? 0} collisionId={collisionId} version={current?.imageVersion}
+                title={current ? `№ ${current.number} · глубина ${Math.round(current.depthMm)} мм` : undefined} />}
+              bottom={<Box pt="xs"><CollisionCard key={collisionId} collisionId={collisionId} canEdit={canEdit} canMerge={canRun} partId={partId}
+                partName={part.data?.name} onShowElement={showElement} /></Box>} />
           ) : (
             <Empty>Выберите коллизию в списке</Empty>
           )}

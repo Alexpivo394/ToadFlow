@@ -15,6 +15,7 @@ import { formatDateTime } from '../../../lib/format';
 import { CollisionCard } from '../approved/CollisionCard';
 import { HitScene } from '../viewer/HitScene';
 import { stepIndex, useListKeyboard } from '../../../hooks/useListKeyboard';
+import { SplitColumn, Splitter, useStoredSize } from '../../../components/Splitter';
 
 const n = (value: number) => value.toLocaleString('ru-RU');
 const PageSize = 50;
@@ -65,6 +66,7 @@ export const DesignerPollMs = 60_000;
 
 export function MyPage() {
   const { can, canWork, isStaff, disciplines } = useAuth();
+  const [listWidth, resizeList, resetList] = useStoredSize('toadflow.clash.my.list.width', 440, 320, 900);
   const queryClient = useQueryClient();
 
   // Проектировщик не получает живых обновлений: раз в минуту — свежие счётчики, проверки и список.
@@ -170,7 +172,7 @@ export function MyPage() {
 
       <Group align="stretch" gap={0} wrap="nowrap" h="calc(100vh - 330px)" mih={560}
         style={{ border: '1px solid var(--mantine-color-default-border)', borderRadius: 8, overflow: 'hidden' }}>
-        <Stack gap={0} w={{ base: 400, xl: 460 }} style={{ flexShrink: 0, borderRight: '1px solid var(--mantine-color-default-border)' }}>
+        <Stack gap={0} w={listWidth} style={{ flexShrink: 0 }}>
           <CollisionList source={source} params={list} selectedId={collisionId} onSelect={(id) => update({ collision: id })} bulk={canWork} canEdit={canWork}
             onParams={setList} onItems={setItems}
             heading={(item) => (item.my ? `${item.my.object ?? NoProject} · ${item.my.partName}` : null)}
@@ -178,19 +180,17 @@ export function MyPage() {
               <Text size="xs" c="dimmed">взял {item.my.takenBy}{item.my.takenAt ? `, ${formatDateTime(item.my.takenAt)}` : ''}</Text>
             )} />
         </Stack>
+        <Splitter direction="vertical" label="Ширина списка коллизий" value={listWidth} onResize={resizeList} onReset={resetList} />
 
-        <Stack gap={0} p="xs" style={{ flex: 1, minWidth: 480 }}>
+        <Stack gap={0} p="xs" style={{ flex: 1, minWidth: 420 }}>
           {collisionId ? (
             <>
-              <Box style={{ flex: 3, minHeight: 0 }}>
-                <HitScene runId="" number={current?.row.number ?? 0} collisionId={collisionId} version={current?.row.imageVersion}
+              <SplitColumn storageKey="toadflow.clash.scene.share" label="Высота 3D-вида"
+                top={<HitScene runId="" number={current?.row.number ?? 0} collisionId={collisionId} version={current?.row.imageVersion}
                   mine={current ? mySide(current.row, disciplines) : null}
-                  title={current?.my ? `№ ${current.row.number} · ${current.my.partName} · глубина ${Math.round(current.row.depthMm)} мм` : undefined} />
-              </Box>
-              <Box pt="xs" data-testid="card-column" style={{ flex: 2, minHeight: 0, overflowY: 'auto' }}>
-                <CollisionCard key={collisionId} collisionId={collisionId} canEdit={canWork} canMerge={can('Operator')}
-                  partId={current?.my?.partId} partName={current?.my?.partName} />
-              </Box>
+                  title={current?.my ? `№ ${current.row.number} · ${current.my.partName} · глубина ${Math.round(current.row.depthMm)} мм` : undefined} />}
+                bottom={<Box pt="xs"><CollisionCard key={collisionId} collisionId={collisionId} canEdit={canWork} canMerge={can('Operator')}
+                  partId={current?.my?.partId} partName={current?.my?.partName} /></Box>} />
             </>
           ) : (
             <Empty>Выберите коллизию в списке</Empty>

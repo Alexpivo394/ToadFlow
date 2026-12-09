@@ -14,6 +14,7 @@ import { HitScene, prefetchHit } from '../viewer/HitScene';
 import { useListKeyboard } from '../../../hooks/useListKeyboard';
 import { type LabeledEdit, SetPairMenu } from './SetPairMenu';
 import { type HitFilters, useHitNavigation } from './useHitNavigation';
+import { Splitter, useStoredSize } from '../../../components/Splitter';
 
 const n = (value: number) => value.toLocaleString('ru-RU');
 
@@ -68,6 +69,8 @@ export function DraftTab({ partId, readOnly, dirty, onSave, config, onEdit, onOp
   const queryClient = useQueryClient();
   const [params, setParams] = useSearchParams();
   const [list, setList] = useListParams({ sort: 'setpair', group: 'setpair' });
+  const [checksWidth, resizeChecks, resetChecks] = useStoredSize('toadflow.clash.draft.checks.width', 230, 150, 480);
+  const [listWidth, resizeList, resetList] = useStoredSize('toadflow.clash.draft.list.width', 420, 320, 900);
   const [minDepth, setMinDepth] = useState<number | null>(null);
   const [more, setMore] = useState(false);
   const [collapsed, setCollapsed] = useState<Set<string>>(new Set());
@@ -138,12 +141,13 @@ export function DraftTab({ partId, readOnly, dirty, onSave, config, onEdit, onOp
       ) : (
         <Group align="stretch" gap={0} wrap="nowrap" h="calc(100vh - 290px)" mih={520}
           style={{ border: '1px solid var(--mantine-color-default-border)', borderRadius: 8, overflow: 'hidden' }}>
-          <Box w={{ base: 200, xl: 250 }} style={{ flexShrink: 0, borderRight: '1px solid var(--mantine-color-default-border)' }}>
+          <Box w={checksWidth} style={{ flexShrink: 0 }}>
             <Text size="xs" fw={700} c="dimmed" tt="uppercase" px="sm" pt="sm">Проверки</Text>
             <ChecksList checks={checks} selected={check} onSelect={onCheck} />
           </Box>
+          <Splitter direction="vertical" label="Ширина списка проверок" value={checksWidth} onResize={resizeChecks} onReset={resetChecks} />
 
-          <Stack gap={0} w={{ base: 370, xl: 430 }} style={{ flexShrink: 0, borderRight: '1px solid var(--mantine-color-default-border)' }}>
+          <Stack gap={0} w={listWidth} style={{ flexShrink: 0 }}>
             <Stack gap={6} p="xs" style={{ borderBottom: '1px solid var(--mantine-color-default-border)' }}>
               <ListFilters params={list} facets={facetLists} fields={['q', 'level', 'sort', 'group', 'more']} sorts={draftSorts}
                 groups={draftGroups} onChange={change} onOpen={open} onMore={() => setMore((m) => !m)} />
@@ -219,8 +223,9 @@ export function DraftTab({ partId, readOnly, dirty, onSave, config, onEdit, onOp
               <Text size="xs" c="dimmed">↑ ↓ листать · Enter — свойства</Text>
             </Group>
           </Stack>
+          <Splitter direction="vertical" label="Ширина списка коллизий" value={listWidth} onResize={resizeList} onReset={resetList} />
 
-          <Box p="xs" style={{ flex: 1, minWidth: 480 }}>
+          <Box p="xs" style={{ flex: 1, minWidth: 420 }}>
             {shown ? (
               <HitScene runId={shown.runId} number={shown.number} focus={focus}
                 title={current

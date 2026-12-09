@@ -1,0 +1,6 @@
+/* «Ручка» между зонами списка коллизий: видна при наведении и фокусе с клавиатуры. */
+.tf-splitter:hover,
+.tf-splitter:focus-visible {
+  background: var(--mantine-primary-color-light);
+  outline: none;
+}
