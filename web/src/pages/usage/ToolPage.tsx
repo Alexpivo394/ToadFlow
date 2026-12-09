@@ -8,6 +8,7 @@ import type { CommandCard } from './api';
 import { FilterBar } from './FilterBar';
 import { Block, PersonLink } from './parts';
 import { useUsageFilter, withQuery } from './useUsageFilter';
+import { HeaderHint } from '../../components/HeaderHint';
 
 /** Карточка команды: запуски по неделям и кто ей пользуется. */
 export function ToolPage() {
@@ -34,7 +35,7 @@ export function ToolPage() {
               </Block>
               <Block title={t.usage.whoUses}>
                 <Table fz="sm">
-                  <Table.Thead><Table.Tr><Table.Th>{t.usage.person}</Table.Th><Table.Th>{t.usage.runs}</Table.Th></Table.Tr></Table.Thead>
+                  <Table.Thead><Table.Tr><Table.Th>{t.usage.person}</Table.Th><Table.Th><HeaderHint hint={t.hints.usage.runs}>{t.usage.runs}</HeaderHint></Table.Th></Table.Tr></Table.Thead>
                   <Table.Tbody>
                     {c.users.map((u) => (
                       <Table.Tr key={u.id}><Table.Td><PersonLink id={u.id} name={u.name} /></Table.Td><Table.Td>{u.count}</Table.Td></Table.Tr>

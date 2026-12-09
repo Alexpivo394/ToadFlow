@@ -6,6 +6,7 @@ import { useApi } from '../../api/queries';
 import type { AnalyticsFilters } from '../../api/types';
 import { formatShare } from '../../lib/loi';
 import { fromSearchParams, noneValue, shareColor, toSearchParams, type AnalyticsFilterState, type AnalyticsPeriod } from './filters';
+import { HeaderHint } from '../../components/HeaderHint';
 
 export function useAnalyticsFilters(): [AnalyticsFilterState, (patch: Partial<AnalyticsFilterState>) => void] {
   const [params, setParams] = useSearchParams();
@@ -44,10 +45,11 @@ export function Delta({ now, before, profileChanged }: { now: number | null; bef
   return profileChanged ? <Tooltip label="Между проверками менялись правила профиля — изменение не обязательно заслуга модели">{body}</Tooltip> : body;
 }
 
-export function Stat({ title, value, hint }: { title: string; value: React.ReactNode; hint?: string }) {
+/** Плитка итога; `help` — пояснение термина в заголовке, `hint` — строка под числом. */
+export function Stat({ title, value, hint, help }: { title: string; value: React.ReactNode; hint?: string; help?: string }) {
   return (
     <Paper withBorder p="md" radius="md">
-      <Text size="xs" c="dimmed" tt="uppercase" fw={700}>{title}</Text>
+      <Text size="xs" c="dimmed" tt="uppercase" fw={700}><HeaderHint hint={help}>{title}</HeaderHint></Text>
       <Text size="xl" fw={700}>{value}</Text>
       {hint && <Text size="xs" c="dimmed">{hint}</Text>}
     </Paper>

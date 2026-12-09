@@ -7,6 +7,7 @@ import type { WaitCase, WaitGroup } from './api';
 import { formatDuration, formatMemory } from './format';
 import { MachineLink, PersonLink } from './parts';
 import { withQuery } from './useUsageFilter';
+import { HeaderHint } from '../../components/HeaderHint';
 
 const outcomeColor: Record<string, string> = { Succeeded: 'teal', Failed: 'red', Cancelled: 'gray' };
 
@@ -28,7 +29,7 @@ export function WaitCases({ group, rowKey, kind, query }: { group: WaitGroup; ro
                 <Table.Th>{t.usage.person}</Table.Th>
                 <Table.Th>{t.usage.machine}</Table.Th>
                 <Table.Th>{t.usage.title}</Table.Th>
-                <Table.Th>{t.usage.freeMemory}</Table.Th>
+                <Table.Th><HeaderHint hint={t.hints.usage.freeMemory}>{t.usage.freeMemory}</HeaderHint></Table.Th>
               </Table.Tr>
             </Table.Thead>
             <Table.Tbody>

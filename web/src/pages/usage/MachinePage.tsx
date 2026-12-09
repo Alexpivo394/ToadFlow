@@ -10,6 +10,7 @@ import { FilterBar } from './FilterBar';
 import { formatDuration, formatMemory } from './format';
 import { Block, PersonLink } from './parts';
 import { useUsageFilter, withQuery } from './useUsageFilter';
+import { HeaderHint } from '../../components/HeaderHint';
 
 /** Карточка машины: железо, кто на ней работает, ожидание по неделям и аварийные сессии. */
 export function MachinePage() {
@@ -49,11 +50,11 @@ export function MachinePage() {
                 <Group gap="xl">
                   <Text size="sm">{t.usage.openMedian}: <b>{formatDuration(m.openMedianMs)}</b></Text>
                   <Text size="sm">{t.usage.syncMedian}: <b>{formatDuration(m.syncMedianMs)}</b></Text>
-                  <Text size="sm">{t.usage.activeHours}: <b>{m.activeHours.toLocaleString('ru-RU')}</b></Text>
+                  <Text size="sm"><HeaderHint hint={t.hints.usage.activeHours}>{t.usage.activeHours}</HeaderHint>: <b>{m.activeHours.toLocaleString('ru-RU')}</b></Text>
                 </Group>
                 {m.users.length === 0 ? <Text size="sm" c="dimmed">—</Text> : (
                   <Table fz="sm">
-                    <Table.Thead><Table.Tr><Table.Th>{t.usage.person}</Table.Th><Table.Th>{t.usage.sessions}</Table.Th></Table.Tr></Table.Thead>
+                    <Table.Thead><Table.Tr><Table.Th>{t.usage.person}</Table.Th><Table.Th><HeaderHint hint={t.hints.usage.sessions}>{t.usage.sessions}</HeaderHint></Table.Th></Table.Tr></Table.Thead>
                     <Table.Tbody>
                       {m.users.map((u) => (
                         <Table.Tr key={u.id}><Table.Td><PersonLink id={u.id} name={u.name} /></Table.Td><Table.Td>{u.sessions}</Table.Td></Table.Tr>

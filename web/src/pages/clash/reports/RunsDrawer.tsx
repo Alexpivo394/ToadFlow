@@ -4,6 +4,8 @@ import { Alert, Anchor, Button, Checkbox, Drawer, Group, Stack, Table, Text, Too
 import { useApi } from '../../../api/queries';
 import type { ReportRunView, RunCompare } from '../../../api/types';
 import { formatFullDateTime } from '../../../lib/format';
+import { HeaderHint } from '../../../components/HeaderHint';
+import { t } from '../../../i18n/ru';
 
 const n = (value: number) => value.toLocaleString('ru-RU');
 const NotComparable = 'Прогон до обновления — сравнение недоступно';
@@ -23,10 +25,10 @@ function CompareTable({ compare, runs }: { compare: RunCompare; runs: ReportRunV
           <Table.Th>Пара</Table.Th>
           <Table.Th ta="right">Найдено в {at(compare.runA)}</Table.Th>
           <Table.Th ta="right">Найдено в {at(compare.runB)}</Table.Th>
-          <Table.Th ta="right">Появилось</Table.Th>
-          <Table.Th ta="right">Вернулось</Table.Th>
-          <Table.Th ta="right">Исправлено</Table.Th>
-          <Table.Th ta="right">Ушло из-за правил</Table.Th>
+          <Table.Th ta="right"><HeaderHint hint={t.hints.clash.appeared}>Появилось</HeaderHint></Table.Th>
+          <Table.Th ta="right"><HeaderHint hint={t.hints.clash.returned}>Вернулось</HeaderHint></Table.Th>
+          <Table.Th ta="right"><HeaderHint hint={t.hints.clash.fixed}>Исправлено</HeaderHint></Table.Th>
+          <Table.Th ta="right"><HeaderHint hint={t.hints.clash.gone}>Ушло из-за правил</HeaderHint></Table.Th>
         </Table.Tr>
       </Table.Thead>
       <Table.Tbody>

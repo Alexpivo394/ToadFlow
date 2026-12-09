@@ -9,6 +9,7 @@ import { EmptyState } from './EmptyState';
 import { FilterBar } from './FilterBar';
 import { Block, CsvButton, PersonLink } from './parts';
 import { useUsageFilter, withQuery } from './useUsageFilter';
+import { HeaderHint } from '../../components/HeaderHint';
 
 type PageRow = ServiceView['web']['pages'][number];
 
@@ -21,8 +22,8 @@ export function ServicePage() {
   const pageColumns: Column<PageRow>[] = [
     { key: 'space', title: t.usage.space, render: (r) => r.space, sort: (r) => r.space },
     { key: 'page', title: t.usage.page, render: (r) => r.page, sort: (r) => r.page },
-    { key: 'visits', title: t.usage.visits, render: (r) => r.visits, sort: (r) => r.visits },
-    { key: 'people', title: t.usage.people, render: (r) => r.people, sort: (r) => r.people },
+    { key: 'visits', title: t.usage.visits, hint: t.hints.usage.visits, render: (r) => r.visits, sort: (r) => r.visits },
+    { key: 'people', title: t.usage.people, hint: t.hints.usage.people, render: (r) => r.people, sort: (r) => r.people },
   ];
 
   return (
@@ -69,7 +70,7 @@ export function ServicePage() {
                     rows={() => view.plugins.users.flatMap((u) => u.areas.map((a) => [u.name, a.area, a.calls]))} />
                 )}>
                   <Table fz="sm">
-                    <Table.Thead><Table.Tr><Table.Th>{t.usage.person}</Table.Th><Table.Th>{t.usage.calls}</Table.Th></Table.Tr></Table.Thead>
+                    <Table.Thead><Table.Tr><Table.Th>{t.usage.person}</Table.Th><Table.Th><HeaderHint hint={t.hints.usage.calls}>{t.usage.calls}</HeaderHint></Table.Th></Table.Tr></Table.Thead>
                     <Table.Tbody>
                       {view.plugins.users.map((u) => (
                         <Table.Tr key={u.id}>

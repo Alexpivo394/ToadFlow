@@ -39,10 +39,10 @@ export function ToolsPage() {
     { key: 'name', title: t.usage.title, render: (r) => <Text size="sm" title={r.commandId}>{r.name}</Text>, sort: (r) => r.name },
     { key: 'source', title: t.usage.source, render: (r) => <Badge variant="light" color={sourceColor[r.source]}>{t.usage.sources[r.source]}</Badge>, sort: (r) => r.source },
     { key: 'tab', title: t.usage.tab, render: (r) => r.tab ?? '—', sort: (r) => r.tab },
-    { key: 'count', title: t.usage.runs, render: (r) => r.count, sort: (r) => r.count },
-    { key: 'people', title: t.usage.people, render: (r) => r.people, sort: (r) => r.people },
-    { key: 'failed', title: t.usage.failedShare, render: (r) => (failedShare(r) == null ? '—' : `${failedShare(r)} %`), sort: failedShare },
-    { key: 'avg', title: t.usage.avg, render: (r) => formatDuration(r.avgMs), sort: (r) => r.avgMs },
+    { key: 'count', title: t.usage.runs, hint: t.hints.usage.runs, render: (r) => r.count, sort: (r) => r.count },
+    { key: 'people', title: t.usage.people, hint: t.hints.usage.people, render: (r) => r.people, sort: (r) => r.people },
+    { key: 'failed', title: t.usage.failedShare, hint: t.hints.usage.failedShare, render: (r) => (failedShare(r) == null ? '—' : `${failedShare(r)} %`), sort: failedShare },
+    { key: 'avg', title: t.usage.avg, hint: t.hints.usage.avg, render: (r) => formatDuration(r.avgMs), sort: (r) => r.avgMs },
   ];
 
   return (

@@ -3,6 +3,8 @@ import { useState } from 'react';
 import { useApi, useApiMutation } from '../../../api/queries';
 import type { ApprovePreview } from '../../../api/types';
 import { formatFullDateTime } from '../../../lib/format';
+import { HeaderHint } from '../../../components/HeaderHint';
+import { t } from '../../../i18n/ru';
 
 const n = (value: number) => value.toLocaleString('ru-RU');
 const MaxPairs = 8;
@@ -70,9 +72,9 @@ export function ApprovePreviewBlock({ partId, dirty = false, onSave }: { partId:
               <Table.Thead>
                 <Table.Tr>
                   <Table.Th>Пара разделов</Table.Th>
-                  <Table.Th ta="right">Уйдут из-за правил</Table.Th>
-                  <Table.Th ta="right">Появятся новые</Table.Th>
-                  <Table.Th ta="right">Без изменений</Table.Th>
+                  <Table.Th ta="right"><HeaderHint hint={t.hints.clash.gone}>Уйдут из-за правил</HeaderHint></Table.Th>
+                  <Table.Th ta="right"><HeaderHint hint={t.hints.clash.appeared}>Появятся новые</HeaderHint></Table.Th>
+                  <Table.Th ta="right"><HeaderHint hint={t.hints.clash.unchanged}>Без изменений</HeaderHint></Table.Th>
                 </Table.Tr>
               </Table.Thead>
               <Table.Tbody>

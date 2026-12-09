@@ -36,8 +36,8 @@ describe('Report page', () => {
     expect(screen.getByRole('link', { name: 'Корпус 1' }).getAttribute('href')).toBe('/clash/checks/p1');
     expect(screen.getByText(/вручную \(Иванов\)/)).toBeTruthy();
     const tiles = screen.getByTestId('report-tiles');
-    expect(within(tiles).getByText('Новых').parentElement!.textContent).toContain('12');
-    expect(within(tiles).getByText('Фиктивных').parentElement!.textContent).toContain('5');
+    expect(within(tiles).getByText('Новых').closest('.mantine-Paper-root')!.textContent).toContain('12');
+    expect(within(tiles).getByText('Фиктивных').closest('.mantine-Paper-root')!.textContent).toContain('5');
     const summaryPairs = screen.getByTestId('report-pairs');
     expect(within(summaryPairs).getAllByRole('button').map((b) => b.textContent)).toEqual(['АР × ОВ', 'АР × ВК', 'ОВ × ВК']);
     expect(rowCalls()).toHaveLength(0);

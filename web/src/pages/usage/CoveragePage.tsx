@@ -33,7 +33,7 @@ export function CoveragePage() {
     { key: 'name', title: t.usage.person, render: (r) => <PersonLink id={r.user.id} name={r.user.name} />, sort: (r) => r.user.name },
     { key: 'role', title: t.usage.role, render: (r) => t.role[r.user.role as keyof typeof t.role] ?? r.user.role, sort: (r) => r.user.role },
     { key: 'disciplines', title: t.usage.disciplines, render: (r) => r.user.disciplines.join(', ') || '—' },
-    { key: 'state', title: t.usage.state, render: (r) => <Badge variant="light" color={stateColor[r.state]}>{t.usage.coverageStates[r.state]}</Badge>, sort: (r) => r.state },
+    { key: 'state', title: t.usage.state, hint: t.hints.usage.coverageState, render: (r) => <Badge variant="light" color={stateColor[r.state]}>{t.usage.coverageStates[r.state]}</Badge>, sort: (r) => r.state },
     {
       key: 'toadTools', title: t.usage.toadTools, sort: (r) => r.toadTools,
       render: (r) => (r.toadTools ? <Group gap={6}>{r.toadTools}{r.outdated && <Badge size="xs" color="orange" variant="light">{t.usage.outdated}</Badge>}</Group> : '—'),

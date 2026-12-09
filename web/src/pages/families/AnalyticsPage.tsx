@@ -9,6 +9,7 @@ import { PageTitle, Panel } from '../../components/ui';
 import { t } from '../../i18n/ru';
 import { familiesKey } from './api';
 import type { MissRow } from './MissesPage';
+import { HeaderHint } from '../../components/HeaderHint';
 
 interface CardCount {
   cardId: string;
@@ -28,11 +29,20 @@ interface FamiliesAnalytics {
 
 const hours = (value: number | null) => (value === null ? '—' : value >= 48 ? `${Math.round(value / 24)} дн.` : `${Math.round(value)} ч`);
 
+const headHints: Record<string, string | undefined> = {
+  [t.insights.overdue]: t.hints.families.overdue,
+  [t.insights.accepted]: t.hints.families.accepted,
+  [t.insights.median]: t.hints.families.median,
+  [t.insights.declined]: t.hints.families.declined,
+  [t.insights.loads]: t.hints.families.loads,
+  [t.insights.times]: t.hints.families.times,
+};
+
 function Simple({ head, rows }: { head: string[]; rows: (string | number)[][] }) {
   if (rows.length === 0) return <Text size="sm" c="dimmed">{t.common.empty}</Text>;
   return (
     <Table striped withTableBorder>
-      <Table.Thead><Table.Tr>{head.map((h) => <Table.Th key={h}>{h}</Table.Th>)}</Table.Tr></Table.Thead>
+      <Table.Thead><Table.Tr>{head.map((h) => <Table.Th key={h}><HeaderHint hint={headHints[h]}>{h}</HeaderHint></Table.Th>)}</Table.Tr></Table.Thead>
       <Table.Tbody>
         {rows.map((row, i) => <Table.Tr key={i}>{row.map((cell, j) => <Table.Td key={j}>{cell}</Table.Td>)}</Table.Tr>)}
       </Table.Tbody>

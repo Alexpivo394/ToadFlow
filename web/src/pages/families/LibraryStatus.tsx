@@ -4,6 +4,7 @@ import { useAuth } from '../../auth/AuthContext';
 import { Panel } from '../../components/ui';
 import { t } from '../../i18n/ru';
 import { familiesKey, type LibraryStatus as Status } from './api';
+import { HeaderHint } from '../../components/HeaderHint';
 
 const dateTime = (iso: string) => new Date(iso).toLocaleString('ru-RU', { dateStyle: 'short', timeStyle: 'short' });
 
@@ -40,7 +41,7 @@ export function LibraryStatus() {
                 <Table.Td>{agent}</Table.Td>
               </Table.Tr>
               <Table.Tr>
-                <Table.Th>{t.families.lastScan}</Table.Th>
+                <Table.Th><HeaderHint hint={t.hints.families.lastScan}>{t.families.lastScan}</HeaderHint></Table.Th>
                 <Table.Td>
                   {s.lastScanAt ? (
                     <Group gap={6}>
@@ -55,11 +56,11 @@ export function LibraryStatus() {
                 </Table.Td>
               </Table.Tr>
               <Table.Tr>
-                <Table.Th>{t.families.pendingReads}</Table.Th>
+                <Table.Th><HeaderHint hint={t.hints.families.pendingReads}>{t.families.pendingReads}</HeaderHint></Table.Th>
                 <Table.Td>{s.pendingReads}</Table.Td>
               </Table.Tr>
               <Table.Tr>
-                <Table.Th>{t.families.failedReads}</Table.Th>
+                <Table.Th><HeaderHint hint={t.hints.families.failedReads}>{t.families.failedReads}</HeaderHint></Table.Th>
                 <Table.Td>{s.failedReads}</Table.Td>
               </Table.Tr>
             </Table.Tbody>

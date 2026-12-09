@@ -7,6 +7,8 @@ import { JobStatusBadge } from '../../components/ui';
 import { formatBytes, formatDuration } from '../../lib/format';
 import { formatShare, isCatalogResult, isExportResult, isLoiResult } from '../../lib/loi';
 import { JobLog } from './JobLog';
+import { HeaderHint } from '../../components/HeaderHint';
+import { t } from '../../i18n/ru';
 
 function Step({ status, size }: { status: StepStatus | undefined; size: number | null | undefined }) {
   if (!status || status === 'NotRequested') return <Text c="dimmed">—</Text>;
@@ -65,6 +67,8 @@ function ResultCells({ job, columns }: { job: JobRow; columns: Columns }) {
   return <Table.Td colSpan={2}><Text size="sm" c="dimmed">{summary(job) ?? '—'}</Text></Table.Td>;
 }
 
+const headerHints: Record<string, string | undefined> = { 'Полнота': t.hints.loi.completeness, 'Заполненность': t.hints.loi.fillRate };
+
 const headers: Record<Columns, [string, string] | [string]> = {
   export: ['RVT', 'NWC'],
   loi: ['Полнота', 'Заполненность'],
@@ -91,11 +95,11 @@ export function JobsTable({ jobs, showRun, initiallyOpen, runBase, sortable }: {
             <Table.Th>{sortable ? <SortHeader column="status" title="Статус" /> : 'Статус'}</Table.Th>
             {titles.map((title) => (
               <Table.Th key={title} colSpan={titles.length === 1 ? 2 : undefined}>
-                {title}
+                <HeaderHint hint={headerHints[title]}>{title}</HeaderHint>
               </Table.Th>
             ))}
             <Table.Th>Где</Table.Th>
-            <Table.Th>{sortable ? <SortHeader column="duration" title="Время" /> : 'Время'}</Table.Th>
+            <Table.Th>{sortable ? <SortHeader column="duration" title="Время" hint={t.hints.history.duration} /> : 'Время'}</Table.Th>
             <Table.Th>Примечание</Table.Th>
           </Table.Tr>
         </Table.Thead>

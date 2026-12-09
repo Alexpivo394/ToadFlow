@@ -85,11 +85,11 @@ export function SchedulesPage({ module, base }: { module: ModuleName; base: stri
               },
               { key: 'when', title: 'Когда', render: (s) => describeRecurrence(s) },
               {
-                key: 'next', title: 'Следующий', sort: (s) => (s.isEnabled ? s.nextRunAt : null),
+                key: 'next', title: 'Следующий', hint: t.hints.schedules.next, sort: (s) => (s.isEnabled ? s.nextRunAt : null),
                 render: (s) => (s.isEnabled ? formatDateTime(s.nextRunAt) : <Badge color="gray" variant="light">выключено</Badge>),
                 filter: { options: [{ value: 'on', label: 'включено' }, { value: 'off', label: 'выключено' }], match: (s, v) => v.includes(s.isEnabled ? 'on' : 'off') },
               },
-              { key: 'last', title: 'Последний', sort: (s) => s.lastRun?.createdAt ?? null, render: (s) => <LastRun schedule={s} /> },
+              { key: 'last', title: 'Последний', hint: t.hints.schedules.last, sort: (s) => s.lastRun?.createdAt ?? null, render: (s) => <LastRun schedule={s} /> },
               {
                 key: 'author', title: 'Автор / изменил', sort: (s) => s.updatedAt,
                 render: (s) => (

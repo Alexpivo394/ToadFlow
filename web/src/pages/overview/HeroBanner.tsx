@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
 import type { AttentionItem, OverviewPulse, OverviewTile } from '../../api/types';
 import { daySummary, greeting, headline, noErrorsShare } from './greeting';
+import { HeaderHint } from '../../components/HeaderHint';
+import { t } from '../../i18n/ru';
 
 /** Часы шапки: обновляются раз в 10 с — минуты не отстают больше чем на 10 с. */
 function useNow(): Date {
@@ -34,10 +36,10 @@ export function HeroBanner({ pulse, attention, tiles, userName }: { pulse: Overv
       <div className="ov-hero-title">{`${greeting(now.getHours())}, ${userName}. ${headline(problems, todos)}`}</div>
       <div className="ov-hero-sub">{daySummary(highlights)}</div>
       <div className="ov-hero-kpis">
-        <Kpi value={`${pulse.revitBusy} / ${pulse.revitTotal}`} label="Revit занято сейчас" />
-        <Kpi value={String(pulse.doneDay + pulse.failedDay)} label="заданий за сутки" />
-        <Kpi value={noErrorsShare(pulse.doneDay, pulse.failedDay)} label="без ошибок" />
-        <Kpi value={String(pulse.queued)} label="в очереди" />
+        <Kpi value={`${pulse.revitBusy} / ${pulse.revitTotal}`} label="Revit занято сейчас" help={t.hints.overview.busy} />
+        <Kpi value={String(pulse.doneDay + pulse.failedDay)} label="заданий за сутки" help={t.hints.overview.dayJobs} />
+        <Kpi value={noErrorsShare(pulse.doneDay, pulse.failedDay)} label="без ошибок" help={t.hints.overview.dayOk} />
+        <Kpi value={String(pulse.queued)} label="в очереди" help={t.hints.overview.queued} />
       </div>
       <div className="ov-hero-clock">
         <b>{time}</b>
@@ -47,11 +49,11 @@ export function HeroBanner({ pulse, attention, tiles, userName }: { pulse: Overv
   );
 }
 
-function Kpi({ value, label }: { value: string; label: string }) {
+function Kpi({ value, label, help }: { value: string; label: string; help?: string }) {
   return (
     <div className="ov-hero-kpi">
       <b>{value}</b>
-      <span>{label}</span>
+      <span><HeaderHint hint={help}>{label}</HeaderHint></span>
     </div>
   );
 }

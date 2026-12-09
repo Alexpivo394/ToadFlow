@@ -2,14 +2,16 @@ import { Paper, SimpleGrid, Spoiler, Stack, Table, Text, UnstyledButton } from '
 import type { ReportView } from '../../../api/types';
 import { Panel } from '../../../components/ui';
 import { formatFullDateTime } from '../../../lib/format';
+import { HeaderHint } from '../../../components/HeaderHint';
+import { t } from '../../../i18n/ru';
 
 const n = (value: number) => value.toLocaleString('ru-RU');
 
-function Tile({ label, value, color }: { label: string; value: number; color?: string }) {
+function Tile({ label, value, color, help }: { label: string; value: number; color?: string; help?: string }) {
   return (
     <Paper withBorder p="xs" radius="md">
       <Text fw={700} size="xl" c={color}>{n(value)}</Text>
-      <Text size="xs" c="dimmed">{label}</Text>
+      <Text size="xs" c="dimmed"><HeaderHint hint={help}>{label}</HeaderHint></Text>
     </Paper>
   );
 }
@@ -30,13 +32,13 @@ export function ReportSummary({ view, onPair }: { view: ReportView; onPair: (pai
           </Stack>
         </Spoiler>
         <SimpleGrid cols={{ base: 2, sm: 4, lg: 7 }} mt="sm" data-testid="report-tiles">
-          <Tile label="Новых" value={s.new} color="red" />
-          <Tile label="Вернулись" value={s.returned} color="grape" />
-          <Tile label="Активных" value={s.active} color="orange" />
-          <Tile label="Исправлено" value={s.fixed} color="green" />
-          <Tile label="Ушли из-за правил" value={s.goneByRules} />
-          <Tile label="Не проверено" value={s.unchecked} color="yellow.8" />
-          <Tile label="Фиктивных" value={s.fake} />
+          <Tile label="Новых" help={t.hints.clash.new} value={s.new} color="red" />
+          <Tile label="Вернулись" help={t.hints.clash.returned} value={s.returned} color="grape" />
+          <Tile label="Активных" help={t.hints.clash.active} value={s.active} color="orange" />
+          <Tile label="Исправлено" help={t.hints.clash.fixed} value={s.fixed} color="green" />
+          <Tile label="Ушли из-за правил" help={t.hints.clash.gone} value={s.goneByRules} />
+          <Tile label="Не проверено" help={t.hints.clash.unchecked} value={s.unchecked} color="yellow.8" />
+          <Tile label="Фиктивных" help={t.hints.clash.fake} value={s.fake} />
         </SimpleGrid>
       </Panel>
 
@@ -46,11 +48,11 @@ export function ReportSummary({ view, onPair }: { view: ReportView; onPair: (pai
             <Table.Thead>
               <Table.Tr>
                 <Table.Th>Пара разделов</Table.Th>
-                <Table.Th ta="right">Открытых сейчас</Table.Th>
-                <Table.Th ta="right">Новых</Table.Th>
-                <Table.Th ta="right">Вернулись</Table.Th>
-                <Table.Th ta="right">Исправлено</Table.Th>
-                <Table.Th ta="right">Фиктивных</Table.Th>
+                <Table.Th ta="right"><HeaderHint hint={t.hints.clash.open}>Открытых сейчас</HeaderHint></Table.Th>
+                <Table.Th ta="right"><HeaderHint hint={t.hints.clash.new}>Новых</HeaderHint></Table.Th>
+                <Table.Th ta="right"><HeaderHint hint={t.hints.clash.returned}>Вернулись</HeaderHint></Table.Th>
+                <Table.Th ta="right"><HeaderHint hint={t.hints.clash.fixed}>Исправлено</HeaderHint></Table.Th>
+                <Table.Th ta="right"><HeaderHint hint={t.hints.clash.fake}>Фиктивных</HeaderHint></Table.Th>
               </Table.Tr>
             </Table.Thead>
             <Table.Tbody data-testid="report-pairs">

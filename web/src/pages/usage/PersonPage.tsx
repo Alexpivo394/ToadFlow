@@ -9,6 +9,7 @@ import { FilterBar } from './FilterBar';
 import { formatDuration, formatHours } from './format';
 import { Block, MachineLink } from './parts';
 import { useUsageFilter, withQuery } from './useUsageFilter';
+import { HeaderHint } from '../../components/HeaderHint';
 
 /** Карточка человека: машины, активное время по дням, ожидания, команды, веб и плагины. */
 export function PersonPage() {
@@ -45,7 +46,7 @@ export function PersonPage() {
             <SimpleGrid cols={{ base: 1, md: 2 }}>
               <Block title={`${t.usage.personWaits}: ${formatHours(p.waits.totalMs)}`}>
                 <Table fz="sm">
-                  <Table.Thead><Table.Tr><Table.Th>{t.usage.kind}</Table.Th><Table.Th>{t.usage.count}</Table.Th><Table.Th>{t.usage.median}</Table.Th></Table.Tr></Table.Thead>
+                  <Table.Thead><Table.Tr><Table.Th>{t.usage.kind}</Table.Th><Table.Th><HeaderHint hint={t.hints.usage.count}>{t.usage.count}</HeaderHint></Table.Th><Table.Th><HeaderHint hint={t.hints.usage.median}>{t.usage.median}</HeaderHint></Table.Th></Table.Tr></Table.Thead>
                   <Table.Tbody>
                     {p.waits.rows.map((r) => (
                       <Table.Tr key={r.kind}><Table.Td>{t.usage.kinds[r.kind]}</Table.Td><Table.Td>{r.count}</Table.Td><Table.Td>{formatDuration(r.medianMs)}</Table.Td></Table.Tr>
@@ -55,7 +56,7 @@ export function PersonPage() {
               </Block>
               <Block title={t.usage.personCommands}>
                 <Table fz="sm">
-                  <Table.Thead><Table.Tr><Table.Th>{t.usage.title}</Table.Th><Table.Th>{t.usage.source}</Table.Th><Table.Th>{t.usage.runs}</Table.Th></Table.Tr></Table.Thead>
+                  <Table.Thead><Table.Tr><Table.Th>{t.usage.title}</Table.Th><Table.Th>{t.usage.source}</Table.Th><Table.Th><HeaderHint hint={t.hints.usage.runs}>{t.usage.runs}</HeaderHint></Table.Th></Table.Tr></Table.Thead>
                   <Table.Tbody>
                     {p.commands.map((c) => (
                       <Table.Tr key={`${c.source}/${c.commandId}`}>

@@ -5,6 +5,8 @@ import type { ClashSnapshotView, ProjectModelView } from '../../../api/types';
 import { Empty, YearBadge } from '../../../components/ui';
 import { formatBytes, formatDateTime } from '../../../lib/format';
 import type { ProjectKey } from './ProjectList';
+import { HeaderHint } from '../../../components/HeaderHint';
+import { t } from '../../../i18n/ru';
 
 function History({ modelId }: { modelId: string }) {
   const snapshots = useApi<ClashSnapshotView[]>(['clash-models', modelId, 'snapshots'], `/api/clash/models/${modelId}/snapshots`);
@@ -36,10 +38,10 @@ export function UploadsTab({ project }: { project: ProjectKey }) {
           <Table.Th>Модель</Table.Th>
           <Table.Th>Часть</Table.Th>
           <Table.Th>Раздел</Table.Th>
-          <Table.Th>Последняя выгрузка</Table.Th>
+          <Table.Th><HeaderHint hint={t.hints.clash.snapshot}>Последняя выгрузка</HeaderHint></Table.Th>
           <Table.Th ta="right">Элементов</Table.Th>
           <Table.Th ta="right">Размер</Table.Th>
-          <Table.Th ta="right">Хранится</Table.Th>
+          <Table.Th ta="right"><HeaderHint hint={t.hints.clash.kept}>Хранится</HeaderHint></Table.Th>
         </Table.Tr>
       </Table.Thead>
       <Table.Tbody>

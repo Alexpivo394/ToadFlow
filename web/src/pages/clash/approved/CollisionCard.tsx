@@ -12,6 +12,8 @@ import { askConfirm } from '../../../components/ui';
 import { copyText } from '../../../lib/clipboard';
 import { formatDateTime } from '../../../lib/format';
 import { assigneeText, statusLabel, StatusBadge } from './StatusBadge';
+import { HeaderHint } from '../../../components/HeaderHint';
+import { t } from '../../../i18n/ru';
 
 /** Страница списка с отметкой «ещё не открывал» у этой коллизии снята; другие данные (фасеты, группы) — как были. */
 export function markSeen<T extends { items?: unknown[] } | null | undefined>(data: T, collisionId: string): T {
@@ -195,7 +197,7 @@ export function CollisionCard({ collisionId, canEdit, canMerge, image = true, pa
         <Text size="xs" c="dimmed">Статус и «кто правит» меняет проектировщик раздела этой коллизии или координатор</Text>
       )}
       <Group gap="xs">
-        <Text size="xs" c="dimmed">Кто правит: {assigneeText(c.assignee, c)}</Text>
+        <Text size="xs" c="dimmed"><HeaderHint hint={t.hints.clash.whoFixes}>Кто правит</HeaderHint>: {assigneeText(c.assignee, c)}</Text>
         {!readOnly && mine && <Button size="xs" variant="light" loading={busy} onClick={() => void post('take', undefined, 'Взято: правите вы')}>Беру</Button>}
         {canChange && <Button size="xs" variant="subtle" onClick={() => setHanding((h) => !h)}>Передать…</Button>}
       </Group>

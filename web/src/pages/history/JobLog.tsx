@@ -6,6 +6,8 @@ import { RequireRole } from '../../auth/RequireRole';
 import { CopyTextButton } from '../../components/ui';
 import { formatTime } from '../../lib/format';
 import { formatShare, isExportResult, isLoiResult } from '../../lib/loi';
+import { HeaderHint } from '../../components/HeaderHint';
+import { t } from '../../i18n/ru';
 
 /** Главный файл результата: выгруженная модель или отчёт LOI. */
 function resultFile(job: JobRow): string | null {
@@ -47,10 +49,10 @@ export function JobLog({ job }: { job: JobRow }) {
           <Table.Thead>
             <Table.Tr>
               <Table.Th>Правило</Table.Th>
-              <Table.Th>Элементов</Table.Th>
-              <Table.Th>Заполнены полностью</Table.Th>
-              <Table.Th>Полнота</Table.Th>
-              <Table.Th>Заполненность</Table.Th>
+              <Table.Th><HeaderHint hint={t.hints.loi.elements}>Элементов</HeaderHint></Table.Th>
+              <Table.Th><HeaderHint hint={t.hints.loi.fullyFilled}>Заполнены полностью</HeaderHint></Table.Th>
+              <Table.Th><HeaderHint hint={t.hints.loi.completeness}>Полнота</HeaderHint></Table.Th>
+              <Table.Th><HeaderHint hint={t.hints.loi.fillRate}>Заполненность</HeaderHint></Table.Th>
             </Table.Tr>
           </Table.Thead>
           <Table.Tbody>

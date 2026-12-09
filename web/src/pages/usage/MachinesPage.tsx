@@ -27,10 +27,10 @@ export function MachinesPage() {
     { key: 'disk', title: t.usage.disk, render: (r) => `${t.usage.diskKinds[r.diskKind]}${r.diskFreeGb != null ? ` · ${r.diskFreeGb} ГБ своб.` : ''}`, sort: (r) => r.diskKind },
     { key: 'years', title: t.usage.revitYears, render: (r) => r.revitYears.join(', ') || '—' },
     { key: 'toadTools', title: t.usage.toadTools, render: (r) => r.toadTools ?? '—', sort: (r) => r.toadTools },
-    { key: 'open', title: t.usage.openMedian, render: (r) => formatDuration(r.openMedianMs), sort: (r) => r.openMedianMs },
-    { key: 'sync', title: t.usage.syncMedian, render: (r) => formatDuration(r.syncMedianMs), sort: (r) => r.syncMedianMs },
-    { key: 'abnormal', title: t.usage.abnormal, render: (r) => r.abnormal || '—', sort: (r) => r.abnormal },
-    { key: 'lastSeen', title: t.usage.lastSeen, render: (r) => formatDateTime(r.lastSeenAt), sort: (r) => r.lastSeenAt },
+    { key: 'open', title: t.usage.openMedian, hint: t.hints.usage.openMedian, render: (r) => formatDuration(r.openMedianMs), sort: (r) => r.openMedianMs },
+    { key: 'sync', title: t.usage.syncMedian, hint: t.hints.usage.syncMedian, render: (r) => formatDuration(r.syncMedianMs), sort: (r) => r.syncMedianMs },
+    { key: 'abnormal', title: t.usage.abnormal, hint: t.hints.usage.abnormal, render: (r) => r.abnormal || '—', sort: (r) => r.abnormal },
+    { key: 'lastSeen', title: t.usage.lastSeen, hint: t.hints.usage.lastSeen, render: (r) => formatDateTime(r.lastSeenAt), sort: (r) => r.lastSeenAt },
     { key: 'lastUser', title: t.usage.lastUser, render: (r) => (r.lastUser ? <PersonLink id={r.lastUser.id} name={r.lastUser.name} /> : '—'), sort: (r) => r.lastUser?.name ?? null },
   ];
 

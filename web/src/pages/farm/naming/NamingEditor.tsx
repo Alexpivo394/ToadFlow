@@ -10,6 +10,8 @@ import { useApi } from '../../../api/queries';
 import type { KnownModel, NamingConfig, NamingEntry, NamingPreviewRow } from '../../../api/types';
 import { askConfirm, Panel } from '../../../components/ui';
 import { builtInFields, emptyNaming, fieldLabel, fieldsOf, mergeDefaults } from './naming';
+import { HeaderHint } from '../../../components/HeaderHint';
+import { t } from '../../../i18n/ru';
 
 /** Добавить нераспознанный кусок в справочник прямо из предпросмотра. */
 function AddToken({ token, fields, onAdd }: { token: string; fields: string[]; onAdd: (entry: NamingEntry) => void }) {
@@ -153,7 +155,7 @@ export function NamingEditor({ readOnly }: { readOnly: boolean }) {
         <Table>
           <Table.Thead>
             <Table.Tr>
-              <Table.Th>Куски имени</Table.Th>
+              <Table.Th><HeaderHint hint={t.hints.farm.pieces}>Куски имени</HeaderHint></Table.Th>
               {filter !== 'ignore' && <Table.Th>Значение</Table.Th>}
               {filter === 'object' && <Table.Th>Заказчик</Table.Th>}
               <Table.Th w={40} />
@@ -266,7 +268,7 @@ export function NamingEditor({ readOnly }: { readOnly: boolean }) {
                     <Table.Th>Раздел</Table.Th>
                     <Table.Th>Часть</Table.Th>
                     {customFields.map((f) => <Table.Th key={f}>{f}</Table.Th>)}
-                    <Table.Th>Не распознано</Table.Th>
+                    <Table.Th><HeaderHint hint={t.hints.farm.unrecognized}>Не распознано</HeaderHint></Table.Th>
                   </Table.Tr>
                 </Table.Thead>
                 <Table.Tbody>

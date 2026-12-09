@@ -113,7 +113,7 @@ export function AgentsPage() {
               ),
             },
             {
-              key: 'state', title: 'Статус', sort: (agent) => t.agentState[agent.state],
+              key: 'state', title: 'Статус', hint: t.hints.farm.agentState, sort: (agent) => t.agentState[agent.state],
               render: (agent) => (
                 <Text c={stateColor[agent.state]} size="sm" style={{ whiteSpace: 'nowrap' }}>
                   {t.agentState[agent.state]}
@@ -126,10 +126,10 @@ export function AgentsPage() {
               },
             },
             {
-              key: 'revits', title: 'Найденные Revit', sort: (agent) => agent.revits.map((r) => r.year).join(' ') || null,
+              key: 'revits', title: 'Найденные Revit', hint: t.hints.farm.foundRevit, sort: (agent) => agent.revits.map((r) => r.year).join(' ') || null,
               render: (agent) => <Group gap={4}>{agent.revits.map((r) => <YearBadge key={r.year} year={r.year} />)}</Group>,
             },
-            { key: 'limits', title: 'Экземпляров (макс.)', render: (agent) => agent.limits.map((l) => `R${l.year}: ${l.maxInstances}`).join(' · ') || '—' },
+            { key: 'limits', title: 'Экземпляров (макс.)', hint: t.hints.farm.instances, render: (agent) => agent.limits.map((l) => `R${l.year}: ${l.maxInstances}`).join(' · ') || '—' },
             {
               key: 'version', title: 'Версия агента', sort: (agent) => agent.agentVersion || null,
               render: (agent) => <>{agent.agentVersion || '—'} {agent.isOutdated && <Badge color="orange" variant="light">устарел</Badge>}</>,

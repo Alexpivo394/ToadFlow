@@ -9,14 +9,16 @@ import { Empty, Panel } from '../../components/ui';
 import { formatDateTime } from '../../lib/format';
 import { toApiQuery } from './filters';
 import { Delta, fieldsText, orNone, Share, useAnalyticsFilters } from './parts';
+import { HeaderHint } from '../../components/HeaderHint';
+import { t } from '../../i18n/ru';
 
 type SortKey = 'object' | 'fillRate' | 'delta' | 'checkedAt';
 
-function Sortable({ label, sortKey, sort, onSort }: { label: string; sortKey: SortKey; sort: SortKey; onSort: (key: SortKey) => void }) {
+function Sortable({ label, sortKey, sort, onSort, hint }: { label: string; sortKey: SortKey; sort: SortKey; onSort: (key: SortKey) => void; hint?: string }) {
   return (
     <Table.Th>
       <UnstyledButton onClick={() => onSort(sortKey)} fw={sort === sortKey ? 700 : 500} fz="sm">
-        {label}{sort === sortKey ? ' ↓' : ''}
+        <HeaderHint hint={hint}>{label}</HeaderHint>{sort === sortKey ? ' ↓' : ''}
       </UnstyledButton>
     </Table.Th>
   );
@@ -58,9 +60,9 @@ export function ModelsTab() {
                 <Table.Th>Модель</Table.Th>
                 <Sortable label="Объект · раздел" sortKey="object" sort={sort} onSort={setSort} />
                 <Table.Th>Часть</Table.Th>
-                <Sortable label="Заполненность" sortKey="fillRate" sort={sort} onSort={setSort} />
-                <Table.Th>Полнота</Table.Th>
-                <Sortable label="Изменение" sortKey="delta" sort={sort} onSort={setSort} />
+                <Sortable label="Заполненность" hint={t.hints.loi.fillRate} sortKey="fillRate" sort={sort} onSort={setSort} />
+                <Table.Th><HeaderHint hint={t.hints.loi.completeness}>Полнота</HeaderHint></Table.Th>
+                <Sortable label="Изменение" hint={t.hints.loi.delta} sortKey="delta" sort={sort} onSort={setSort} />
                 <Sortable label="Проверена" sortKey="checkedAt" sort={sort} onSort={setSort} />
               </Table.Tr>
             </Table.Thead>
@@ -112,12 +114,12 @@ export function ParametersTab() {
           <Table.Thead>
             <Table.Tr>
               <Table.Th>Параметр</Table.Th>
-              <Table.Th>Заполненность</Table.Th>
-              <Table.Th>Моделей</Table.Th>
-              <Table.Th>Значений</Table.Th>
-              <Table.Th>Пусто</Table.Th>
-              <Table.Th>Нет параметра</Table.Th>
-              <Table.Th>Хуже всего</Table.Th>
+              <Table.Th><HeaderHint hint={t.hints.loi.fillRate}>Заполненность</HeaderHint></Table.Th>
+              <Table.Th><HeaderHint hint={t.hints.loi.modelsWithParameter}>Моделей</HeaderHint></Table.Th>
+              <Table.Th><HeaderHint hint={t.hints.loi.values}>Значений</HeaderHint></Table.Th>
+              <Table.Th><HeaderHint hint={t.hints.loi.empty}>Пусто</HeaderHint></Table.Th>
+              <Table.Th><HeaderHint hint={t.hints.loi.missing}>Нет параметра</HeaderHint></Table.Th>
+              <Table.Th><HeaderHint hint={t.hints.loi.worst}>Хуже всего</HeaderHint></Table.Th>
             </Table.Tr>
           </Table.Thead>
           <Table.Tbody>

@@ -45,12 +45,12 @@ export function WaitsPage() {
 
   const columns: Column<WaitRow>[] = [
     { key: 'title', title: t.usage.title, render: title, sort: (r) => r.title },
-    { key: 'count', title: t.usage.count, render: (r) => r.count, sort: (r) => r.count },
-    { key: 'median', title: t.usage.median, render: (r) => formatDuration(r.medianMs), sort: (r) => r.medianMs },
-    { key: 'p90', title: t.usage.p90, render: (r) => formatDuration(r.p90Ms), sort: (r) => r.p90Ms },
-    { key: 'total', title: t.usage.total, render: (r) => formatHours(r.totalMs), sort: (r) => r.totalMs },
-    { key: 'failed', title: t.usage.failed, render: (r) => r.failed || '—', sort: (r) => r.failed },
-    { key: 'trend', title: t.usage.trend, render: (r) => <Trend values={r.trend} format={(v) => formatDuration(v)} /> },
+    { key: 'count', title: t.usage.count, hint: t.hints.usage.count, render: (r) => r.count, sort: (r) => r.count },
+    { key: 'median', title: t.usage.median, hint: t.hints.usage.median, render: (r) => formatDuration(r.medianMs), sort: (r) => r.medianMs },
+    { key: 'p90', title: t.usage.p90, hint: t.hints.usage.p90, render: (r) => formatDuration(r.p90Ms), sort: (r) => r.p90Ms },
+    { key: 'total', title: t.usage.total, hint: t.hints.usage.total, render: (r) => formatHours(r.totalMs), sort: (r) => r.totalMs },
+    { key: 'failed', title: t.usage.failed, hint: t.hints.usage.failed, render: (r) => r.failed || '—', sort: (r) => r.failed },
+    { key: 'trend', title: t.usage.trend, hint: t.hints.usage.trend, render: (r) => <Trend values={r.trend} format={(v) => formatDuration(v)} /> },
   ];
 
   const csv = (rows: WaitRow[]) => () => rows.map((r) => [r.title, r.count, seconds(r.medianMs), seconds(r.p90Ms), hours(r.totalMs), r.failed]);

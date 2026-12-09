@@ -10,6 +10,7 @@ import { FilterBar } from './FilterBar';
 import { formatChange, formatDuration, formatHours } from './format';
 import { Block, MachineLink } from './parts';
 import { useUsageFilter, withQuery } from './useUsageFilter';
+import { HeaderHint } from '../../components/HeaderHint';
 
 /** Слои графика ожидания: порядок и цвета постоянны (проверены валидатором палитры). */
 const layers = [
@@ -34,11 +35,11 @@ export function SummaryPage() {
         {(view) => isEmpty(view.totals) && view.basis.people === 0 ? <EmptyState /> : (
           <Stack gap="md">
             <SimpleGrid cols={{ base: 2, md: 4 }}>
-              <Tile value={formatHours(view.totals.waitMs)} label={t.usage.tiles.waitHours} change={formatChange(view.totals.waitMs, view.previous.waitMs)} />
-              <Tile value={String(view.totals.abnormalSessions)} label={t.usage.tiles.abnormal}
+              <Tile value={formatHours(view.totals.waitMs)} label={t.usage.tiles.waitHours} help={t.hints.usage.waitHours} change={formatChange(view.totals.waitMs, view.previous.waitMs)} />
+              <Tile value={String(view.totals.abnormalSessions)} label={t.usage.tiles.abnormal} help={t.hints.usage.abnormalTile}
                 change={formatChange(view.totals.abnormalSessions, view.previous.abnormalSessions)} />
-              <Tile value={String(view.totals.people)} label={t.usage.tiles.people} change={formatChange(view.totals.people, view.previous.people)} />
-              <Tile value={String(view.totals.toadToolsRuns)} label={t.usage.tiles.runs} change={formatChange(view.totals.toadToolsRuns, view.previous.toadToolsRuns)} />
+              <Tile value={String(view.totals.people)} label={t.usage.tiles.people} help={t.hints.usage.peopleTile} change={formatChange(view.totals.people, view.previous.people)} />
+              <Tile value={String(view.totals.toadToolsRuns)} label={t.usage.tiles.runs} help={t.hints.usage.runsTile} change={formatChange(view.totals.toadToolsRuns, view.previous.toadToolsRuns)} />
             </SimpleGrid>
             <Block title={`${t.usage.waitByDay}, ч`}>
               <BarChart h={260} type="stacked" withLegend dataKey="day" series={layers} valueFormatter={(v) => `${v.toLocaleString('ru-RU')} ч`}
@@ -68,11 +69,11 @@ export function SummaryPage() {
 
 const isEmpty = (totals: SummaryTotals) => !totals.waitMs && !totals.abnormalSessions && !totals.people && !totals.toadToolsRuns;
 
-function Tile({ value, label, change }: { value: string; label: string; change: string | null }) {
+function Tile({ value, label, change, help }: { value: string; label: string; change: string | null; help?: string }) {
   return (
     <Paper withBorder radius="md" p="md">
       <Text fz={28} fw={700} lh={1.1}>{value}</Text>
-      <Text size="sm" c="dimmed">{label}</Text>
+      <Text size="sm" c="dimmed"><HeaderHint hint={help}>{label}</HeaderHint></Text>
       {change && <Text size="xs" c="dimmed" mt={4}>{`${change} ${t.usage.vsPrevious}`}</Text>}
     </Paper>
   );

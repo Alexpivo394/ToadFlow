@@ -5,6 +5,8 @@ import { useSearchParams } from 'react-router';
 export interface Column<T> {
   key: string;
   title: string;
+  /** Пояснение термина в заголовке — всплывает при наведении. */
+  hint?: string;
   render: (row: T) => ReactNode;
   /** Есть — столбец сортируется щелчком по заголовку; null всегда в конце. */
   sort?: (row: T) => string | number | null;

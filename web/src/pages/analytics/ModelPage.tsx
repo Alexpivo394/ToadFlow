@@ -7,6 +7,8 @@ import { Panel } from '../../components/ui';
 import { formatDateTime } from '../../lib/format';
 import { toPercent } from './filters';
 import { Delta, fieldsText, orNone, Share, Stat } from './parts';
+import { HeaderHint } from '../../components/HeaderHint';
+import { t } from '../../i18n/ru';
 
 const percent = (value: number) => `${value.toString().replace('.', ',')} %`;
 
@@ -38,9 +40,9 @@ export function ModelPage() {
         </Group>
       </Paper>
       <SimpleGrid cols={{ base: 2, md: 4 }}>
-        <Stat title="Заполненность" value={<Share value={model.fillRate} size="xl" />} />
-        <Stat title="Полнота" value={<Share value={model.completeness} size="xl" />} />
-        <Stat title="С прошлой проверки" value={<Delta now={model.fillRate} before={model.previousFillRate} profileChanged={model.profileChanged} />} />
+        <Stat title="Заполненность" help={t.hints.loi.fillRate} value={<Share value={model.fillRate} size="xl" />} />
+        <Stat title="Полнота" help={t.hints.loi.completeness} value={<Share value={model.completeness} size="xl" />} />
+        <Stat title="С прошлой проверки" help={t.hints.loi.delta} value={<Delta now={model.fillRate} before={model.previousFillRate} profileChanged={model.profileChanged} />} />
         <Stat title="Проверок" value={data.checks.length} hint={`последняя ${formatDateTime(model.checkedAt)}`} />
       </SimpleGrid>
       {fingerprints.size > 1 && (
@@ -56,7 +58,7 @@ export function ModelPage() {
         <Panel title="Правила в последней проверке">
           <Table fz="sm">
             <Table.Thead>
-              <Table.Tr><Table.Th>Правило</Table.Th><Table.Th>Элементов</Table.Th><Table.Th>Заполненность</Table.Th><Table.Th>Полнота</Table.Th></Table.Tr>
+              <Table.Tr><Table.Th>Правило</Table.Th><Table.Th><HeaderHint hint={t.hints.loi.elements}>Элементов</HeaderHint></Table.Th><Table.Th><HeaderHint hint={t.hints.loi.fillRate}>Заполненность</HeaderHint></Table.Th><Table.Th><HeaderHint hint={t.hints.loi.completeness}>Полнота</HeaderHint></Table.Th></Table.Tr>
             </Table.Thead>
             <Table.Tbody>
               {rules.map((r) => (
@@ -73,7 +75,7 @@ export function ModelPage() {
         <Panel title="Параметры в последней проверке">
           <Table fz="sm">
             <Table.Thead>
-              <Table.Tr><Table.Th>Параметр</Table.Th><Table.Th>Правило</Table.Th><Table.Th>Заполненность</Table.Th><Table.Th>Пусто / нет</Table.Th></Table.Tr>
+              <Table.Tr><Table.Th>Параметр</Table.Th><Table.Th>Правило</Table.Th><Table.Th><HeaderHint hint={t.hints.loi.fillRate}>Заполненность</HeaderHint></Table.Th><Table.Th><HeaderHint hint={t.hints.loi.emptyOrMissing}>Пусто / нет</HeaderHint></Table.Th></Table.Tr>
             </Table.Thead>
             <Table.Tbody>
               {data.parameters.map((p, i) => (

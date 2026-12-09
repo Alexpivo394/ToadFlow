@@ -7,6 +7,8 @@ import type { ClashPartView } from '../../../api/types';
 import { askConfirm } from '../../../components/ui';
 import { formatDateTime } from '../../../lib/format';
 import { ModelPicker, type PickedModel } from '../home/NewPartWizard';
+import { HeaderHint } from '../../../components/HeaderHint';
+import { t } from '../../../i18n/ru';
 
 const picksOf = (part: ClashPartView): PickedModel[] =>
   part.models.map((m) => ({ modelId: m.modelId, disciplineOverride: m.disciplineOverride ?? '' }));
@@ -75,7 +77,7 @@ export function ModelsTab({ part, readOnly }: { part: ClashPartView; readOnly: b
           <Table.Tr>
             <Table.Th>Модель</Table.Th>
             <Table.Th>Раздел</Table.Th>
-            <Table.Th>Последняя выгрузка</Table.Th>
+            <Table.Th><HeaderHint hint={t.hints.clash.snapshot}>Последняя выгрузка</HeaderHint></Table.Th>
             {!readOnly && <Table.Th />}
           </Table.Tr>
         </Table.Thead>

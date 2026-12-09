@@ -9,6 +9,7 @@ import { formatDateTime } from '../../../lib/format';
 import { PartCards } from './PartCards';
 import { ProjectList, projectKey, type ProjectKey, storedProject, storeProject } from './ProjectList';
 import { UploadsTab } from './UploadsTab';
+import { HeaderHint } from '../../../components/HeaderHint';
 
 export type ClashTab = 'checks' | 'uploads' | 'templates';
 
@@ -26,7 +27,7 @@ function TemplatesTab() {
         <Table.Tr>
           <Table.Th>Шаблон</Table.Th>
           <Table.Th>Группы</Table.Th>
-          <Table.Th ta="right">Наборов</Table.Th>
+          <Table.Th ta="right"><HeaderHint hint={t.hints.clash.sets}>Наборов</HeaderHint></Table.Th>
           <Table.Th>Изменён</Table.Th>
           <Table.Th />
         </Table.Tr>

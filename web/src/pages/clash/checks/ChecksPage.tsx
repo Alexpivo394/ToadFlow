@@ -6,6 +6,7 @@ import type { CheckView } from '../../../api/types';
 import { Empty, PageTitle, Panel } from '../../../components/ui';
 import { t } from '../../../i18n/ru';
 import { formatDateTime } from '../../../lib/format';
+import { HeaderHint } from '../../../components/HeaderHint';
 
 const noProject = 'Без проекта';
 
@@ -58,8 +59,8 @@ export function ChecksPage() {
                 <Table.Tr>
                   <Table.Th>Проверка</Table.Th>
                   <Table.Th>Разделы</Table.Th>
-                  <Table.Th ta="right">Открытых</Table.Th>
-                  <Table.Th>Последний прогон</Table.Th>
+                  <Table.Th ta="right"><HeaderHint hint={t.hints.clash.open}>Открытых</HeaderHint></Table.Th>
+                  <Table.Th><HeaderHint hint={t.hints.clash.lastRun}>Последний прогон</HeaderHint></Table.Th>
                 </Table.Tr>
               </Table.Thead>
               <Table.Tbody>

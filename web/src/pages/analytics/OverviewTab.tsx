@@ -7,6 +7,7 @@ import { Empty, Panel } from '../../components/ui';
 import { formatShare } from '../../lib/loi';
 import { noneValue, shareColor, toApiQuery, toPercent } from './filters';
 import { Delta, orNone, Share, Stat, useAnalyticsFilters } from './parts';
+import { t } from '../../i18n/ru';
 
 const percent = (value: number) => `${value.toString().replace('.', ',')} %`;
 
@@ -116,10 +117,10 @@ export function OverviewTab() {
   return (
     <Stack>
       <SimpleGrid cols={{ base: 2, md: 4 }}>
-        <Stat title="Заполненность" value={<Share value={data.fillRate} size="xl" />} hint="доля заполненных значений" />
-        <Stat title="Полнота" value={<Share value={data.completeness} size="xl" />} hint="доля элементов, где заполнено всё" />
-        <Stat title="Моделей" value={data.models} hint="по последней проверке в периоде" />
-        <Stat title="Проверок" value={data.checks} hint={data.manualChecks ? `из них вручную — ${data.manualChecks}` : 'все по расписанию'} />
+        <Stat title="Заполненность" help={t.hints.loi.fillRate} value={<Share value={data.fillRate} size="xl" />} hint="доля заполненных значений" />
+        <Stat title="Полнота" help={t.hints.loi.completeness} value={<Share value={data.completeness} size="xl" />} hint="доля элементов, где заполнено всё" />
+        <Stat title="Моделей" help={t.hints.loi.models} value={data.models} hint="по последней проверке в периоде" />
+        <Stat title="Проверок" help={t.hints.loi.checks} value={data.checks} hint={data.manualChecks ? `из них вручную — ${data.manualChecks}` : 'все по расписанию'} />
       </SimpleGrid>
       <Trend data={data} />
       <SimpleGrid cols={{ base: 1, md: 2 }}>

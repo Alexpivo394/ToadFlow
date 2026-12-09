@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link as RouterLink } from 'react-router';
-import { Anchor, Autocomplete, Group, SegmentedControl, Select, SimpleGrid, Stack, Table, Text, TextInput, Tooltip } from '@mantine/core';
+import { Anchor, Autocomplete, Group, SegmentedControl, Select, SimpleGrid, Stack, Table, Text, TextInput } from '@mantine/core';
 import { BarChart, LineChart } from '@mantine/charts';
 import { useApi } from '../../../api/queries';
 import { QueryError } from '../../../components/QueryState';
@@ -8,6 +8,7 @@ import type { CheckView, ClashAnalyticsView } from '../../../api/types';
 import { Empty, PageTitle, Panel } from '../../../components/ui';
 import { t } from '../../../i18n/ru';
 import { Stat } from '../../analytics/parts';
+import { HeaderHint } from '../../../components/HeaderHint';
 
 type Period = 'week' | 'month' | 'custom';
 type GroupBy = 'discipline' | 'object' | 'part' | 'pair';
@@ -104,11 +105,11 @@ export function SummaryPage() {
       {v && (
         <Stack gap="md">
           <SimpleGrid cols={{ base: 2, md: 5 }}>
-            <Stat title="Активных" value={n(v.current.open)} hint="открытых сейчас" />
-            <Stat title="Добавилось" value={n(v.period.new)} hint="за период, включая уже закрытые" />
-            <Stat title="Исправлено" value={n(v.period.fixed)} hint="за период" />
-            <Stat title="Вернулось" value={n(v.period.returned)} hint="за период" />
-            <Stat title="Доля фиктивных" value={`${Math.round(v.current.fakeShare * 100)} %`} hint={`${n(v.current.fake)} фиктивных`} />
+            <Stat title="Активных" help={t.hints.clash.open} value={n(v.current.open)} hint="открытых сейчас" />
+            <Stat title="Добавилось" help={t.hints.clash.added} value={n(v.period.new)} hint="за период, включая уже закрытые" />
+            <Stat title="Исправлено" help={t.hints.clash.fixed} value={n(v.period.fixed)} hint="за период" />
+            <Stat title="Вернулось" help={t.hints.clash.returned} value={n(v.period.returned)} hint="за период" />
+            <Stat title="Доля фиктивных" help={t.hints.clash.fakeShare} value={`${Math.round(v.current.fakeShare * 100)} %`} hint={`${n(v.current.fake)} фиктивных`} />
           </SimpleGrid>
 
           <Panel title="Открытые по дням">
@@ -131,8 +132,8 @@ export function SummaryPage() {
                   <Table.Thead>
                     <Table.Tr>
                       <Table.Th>Раздел</Table.Th>
-                      <Table.Th ta="right">Правит сам</Table.Th>
-                      <Table.Th ta="right">Не решено</Table.Th>
+                      <Table.Th ta="right"><HeaderHint hint={t.hints.clash.selfFix}>Правит сам</HeaderHint></Table.Th>
+                      <Table.Th ta="right"><HeaderHint hint={t.hints.clash.unresolved}>Не решено</HeaderHint></Table.Th>
                     </Table.Tr>
                   </Table.Thead>
                   <Table.Tbody>
@@ -158,12 +159,10 @@ export function SummaryPage() {
                 <Table.Thead>
                   <Table.Tr>
                     <Table.Th>{{ discipline: 'Раздел', object: 'Проект', part: 'Проверка', pair: 'Пара' }[groupBy]}</Table.Th>
-                    <Table.Th ta="right">Активных</Table.Th>
-                    <Table.Th ta="right">Рост за период</Table.Th>
+                    <Table.Th ta="right"><HeaderHint hint={t.hints.clash.open}>Активных</HeaderHint></Table.Th>
+                    <Table.Th ta="right"><HeaderHint hint={t.hints.clash.growth}>Рост за период</HeaderHint></Table.Th>
                     <Table.Th ta="right">
-                      <Tooltip label={`Открыты дольше ${v.stuckDays ?? 30} дней без движения`} withArrow>
-                        <span>Висят</span>
-                      </Tooltip>
+                      <HeaderHint hint={t.hints.clash.stuckDays(v.stuckDays ?? 30)}>Висят</HeaderHint>
                     </Table.Th>
                   </Table.Tr>
                 </Table.Thead>

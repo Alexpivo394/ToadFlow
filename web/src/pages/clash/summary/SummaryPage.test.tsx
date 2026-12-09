@@ -112,6 +112,6 @@ describe('Clash summary: clearer', () => {
     expect(load.closest('.mantine-ScrollArea-root')).toBeNull();
 
     fireEvent.mouseEnter(screen.getByText('Висят'));
-    expect(await screen.findByText('Открыты дольше 14 дней без движения')).toBeTruthy();
+    expect(await screen.findByText(/^Открыты дольше 14 дней без движения/)).toBeTruthy();
   });
 });
