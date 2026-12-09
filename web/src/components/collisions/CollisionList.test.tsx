@@ -373,3 +373,41 @@ describe('CollisionList: groups by filter value', () => {
     expect(filter).toMatchObject({ check: 'k', setpair: 'x|y' });
   });
 });
+
+describe('CollisionList: selecting with keys', () => {
+  function withSelect(onSelect = vi.fn()) {
+    renderUi(<CollisionList source={source} params={base} selectedId={null} onSelect={onSelect} bulk />,
+      { '/api/clash/parts/p1/collisions': { total: 3, items: [collision(1), collision(2), collision(3)] } });
+    return onSelect;
+  }
+
+  it('Select_CheckboxVisibleWithoutHover', async () => {
+    withSelect();
+    const box = await screen.findByRole('checkbox', { name: 'Выделить №1' });
+    expect(box.closest('[style*="opacity: 0"]')).toBeNull();
+  });
+
+  it('Select_CtrlClick_TogglesWithoutOpening', async () => {
+    const onSelect = withSelect();
+    fireEvent.click(await screen.findByRole('button', { name: 'Коллизия 2' }), { ctrlKey: true });
+    expect(await screen.findByText('Выделено 1')).toBeTruthy();
+    expect(onSelect).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: 'Коллизия 2' }), { metaKey: true });
+    await waitFor(() => expect(screen.queryByText('Выделено 1')).toBeNull());
+  });
+
+  it('Select_ShiftClick_SelectsRange', async () => {
+    const onSelect = withSelect();
+    fireEvent.click(await screen.findByRole('button', { name: 'Коллизия 1' }), { ctrlKey: true });
+    fireEvent.click(screen.getByRole('button', { name: 'Коллизия 3' }), { shiftKey: true });
+    expect(await screen.findByText('Выделено 3')).toBeTruthy();
+    expect(onSelect).not.toHaveBeenCalled();
+  });
+
+  it('Select_PlainClick_Opens', async () => {
+    const onSelect = withSelect();
+    fireEvent.click(await screen.findByRole('button', { name: 'Коллизия 1' }));
+    expect(onSelect).toHaveBeenCalledWith('c1', expect.anything());
+    expect(screen.queryByText(/Выделено/)).toBeNull();
+  });
+});

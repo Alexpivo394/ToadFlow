@@ -102,26 +102,32 @@ export function bulkFilterOf(p: ListParams, source: ListSource): BulkFilter {
   return filter;
 }
 
-function CollisionLine({ item, active, checked, showBox, bulk, onSelect, onCheck, extra }: {
+/**
+ * Строка списка. С `bulk` флажок виден всегда; Ctrl (Cmd) + клик по строке отмечает её, Shift + клик — диапазон от последней
+ * отмеченной, обычный клик открывает карточку.
+ */
+function CollisionLine({ item, active, checked, bulk, onSelect, onCheck, extra }: {
   item: ListItem;
   active: boolean;
   checked: boolean;
-  showBox: boolean;
   bulk: boolean;
   onSelect: () => void;
   onCheck: (e: MouseEvent) => void;
   extra?: ReactNode;
 }) {
-  const [hover, setHover] = useState(false);
   const row = item.row;
+  const click = (e: MouseEvent) => {
+    if (bulk && (e.ctrlKey || e.metaKey || e.shiftKey)) onCheck(e);
+    else onSelect();
+  };
   return (
-    <Group gap={4} wrap="nowrap" px="xs" py={4} onMouseEnter={() => setHover(true)} onMouseLeave={() => setHover(false)}
-      bg={active ? 'var(--mantine-primary-color-light)' : undefined} style={{ borderBottom: '1px solid var(--mantine-color-default-border)' }}>
-      {bulk && (
-        <Checkbox size="xs" aria-label={`Выделить №${row.number}`} checked={checked} onChange={() => {}} onClick={onCheck}
-          style={{ opacity: showBox || hover || checked ? 1 : 0 }} />
-      )}
-      <UnstyledButton style={{ flex: 1, minWidth: 0 }} onClick={onSelect} aria-label={`Коллизия ${row.number}`}>
+    <Group gap={4} wrap="nowrap" px="xs" py={4}
+      bg={active ? 'var(--mantine-primary-color-light)' : checked ? 'var(--mantine-color-default-hover)' : undefined}
+      style={{ borderBottom: '1px solid var(--mantine-color-default-border)' }}>
+      {bulk && <Checkbox size="xs" aria-label={`Выделить №${row.number}`} checked={checked} onChange={() => {}} onClick={onCheck} />}
+      <UnstyledButton style={{ flex: 1, minWidth: 0 }} onClick={click} aria-label={`Коллизия ${row.number}`}
+        // Shift + клик выделяет коллизии, а не текст страницы.
+        onMouseDown={(e) => { if (bulk && e.shiftKey) e.preventDefault(); }}>
         <Group gap={6} wrap="nowrap">
           <Stack gap={2} w={70}>
             <Group gap={4} wrap="nowrap">
@@ -183,7 +189,7 @@ function errorText(e: unknown, fallback: string): string {
 /**
  * Список коллизий: строки страницами, группы по элементу своей стороны (`group=element`) или по значению фильтра (проверка, пара
  * наборов, пара разделов, уровень, модель). С `bulk` — флажки, полоса
- * выделения и массовые действия. Флажок строки виден при наведении или когда что-то выделено; Shift — диапазон на странице.
+ * выделения и массовые действия. Флажки видны всегда; Ctrl + клик по строке — отметить, Shift — диапазон на странице.
  */
 export function CollisionList({ source, params, selectedId, onSelect, bulk = false, canEdit = true, onParams, onItems, extra, heading }: {
   source: ListSource;
@@ -399,7 +405,7 @@ export function CollisionList({ source, params, selectedId, onSelect, bulk = fal
           <Text size="xs" fw={700} c="dimmed" px="xs" pt={6} pb={2} truncate data-testid="list-heading">{title}</Text>
         )}
         <CollisionLine item={item} active={item.row.id === selectedId} checked={byFilter || selected.has(item.row.id)}
-          showBox={count > 0} bulk={bulk} onSelect={() => onSelect(item.row.id, item)} onCheck={(e) => toggle(list, index, e)} extra={extra?.(item)} />
+          bulk={bulk} onSelect={() => onSelect(item.row.id, item)} onCheck={(e) => toggle(list, index, e)} extra={extra?.(item)} />
       </Fragment>
     );
   });
