@@ -101,7 +101,7 @@ public static class MyEndpoints
         return ids.Count > 0 ? ids.Select(i => i.ToString("N")).ToList() : [name];
     }
 
-    private static async Task<Dictionary<string, string>> NamesAsync(ToadFlowDb db, IReadOnlyList<string> keys, CancellationToken ct)
+    internal static async Task<Dictionary<string, string>> NamesAsync(ToadFlowDb db, IReadOnlyList<string> keys, CancellationToken ct)
     {
         var ids = keys.Select(k => Guid.TryParse(k, out var id) ? id : (Guid?)null).OfType<Guid>().ToList();
         return (await db.Set<ClashModel>().AsNoTracking().Where(m => ids.Contains(m.Id)).Select(m => new { m.Id, m.Name }).ToListAsync(ct))

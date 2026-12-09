@@ -17,11 +17,17 @@ public sealed record FacetView(string Value, string Label, int Count);
 /// <param name="Pairs">Пары разделов в порядке справочника.</param>
 /// <param name="Levels">Уровни снизу вверх; без уровня — <c>-</c>, последним.</param>
 /// <param name="Statuses"><c>open</c>, <c>fake</c>, <c>fixed</c>, <c>all</c>.</param>
-public sealed record ModelFacets(IReadOnlyList<FacetView> Pairs, IReadOnlyList<FacetView> Levels, IReadOnlyList<FacetView> Statuses, IReadOnlyList<FacetView> Parts);
+/// <param name="Checks">Проверки в порядке матриц; подпись — «группа A × группа B».</param>
+/// <param name="Models">Модели другой стороны по имени.</param>
+/// <param name="Categories">Категории элементов обеих сторон.</param>
+public sealed record ModelFacets(IReadOnlyList<FacetView> Pairs, IReadOnlyList<FacetView> Levels, IReadOnlyList<FacetView> Statuses, IReadOnlyList<FacetView> Parts,
+    IReadOnlyList<FacetView>? Checks = null, IReadOnlyList<FacetView>? Models = null, IReadOnlyList<FacetView>? Categories = null);
 
 /// <param name="Side">Сторона открытой модели: <c>A</c>, <c>B</c> или <c>AB</c>, если обе стороны из неё.</param>
 /// <param name="MineToFix">Правит сторона этой модели или обе.</param>
 /// <param name="TakenBy">Кто последним сменил «кто правит»; null — никто.</param>
+/// <param name="GroupKey">С группировкой (<see cref="ModelCollisionQuery.GroupBy" />): ключ группы строки, значение фильтра.</param>
+/// <param name="GroupLabel">Подпись группы строки.</param>
 public sealed record ModelCollisionRow(
     ToadFlow.Server.Clash.Collisions.CollisionRow Collision,
     Guid PartId,
@@ -30,12 +36,15 @@ public sealed record ModelCollisionRow(
     bool MineToFix,
     string? TakenBy,
     DateTimeOffset? TakenAt,
-    bool Unseen = false);
+    bool Unseen = false,
+    string? GroupKey = null,
+    string? GroupLabel = null);
 
 /// <param name="Total">Строки выборки со всеми фильтрами.</param>
 /// <param name="Mine">«Мне править» — без учёта фильтра группы.</param>
 /// <param name="Other">«Взяла другая сторона» — без учёта фильтра группы.</param>
 /// <param name="NewSinceVisit">Открытые коллизии модели, найденные или вернувшиеся после прошлого захода пользователя; без учёта фильтров.</param>
 /// <param name="NewForMe">Открытые коллизии модели, которые пользователь не открывал с тех пор, как они появились или вернулись; без учёта фильтров.</param>
+/// <param name="Groups">С группировкой: группы выборки в порядке строк; null — без группировки.</param>
 public sealed record ModelCollisionPage(int Total, int Mine, int Other, IReadOnlyList<ModelCollisionRow> Items, ModelFacets Facets, int NewSinceVisit,
-    int NewForMe = 0);
+    int NewForMe = 0, IReadOnlyList<ToadFlow.Server.Clash.Collisions.KeyGroup>? Groups = null);

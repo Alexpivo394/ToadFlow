@@ -379,4 +379,74 @@ public class ClashModelCollisionsTests : ServerTest
         (await admin.GetAsync($"/api/clash/models/{Guid.NewGuid():N}/collisions")).StatusCode.ShouldBe(HttpStatusCode.NotFound);
         (await admin.GetAsync("/api/clash/models/not-a-key/collisions")).StatusCode.ShouldBe(HttpStatusCode.NotFound);
     }
+    private static string Check(string a, string b) => DraftResultEndpoints.CheckKey(ConfigurationDefaults.DisciplineGroupId(a), ConfigurationDefaults.DisciplineGroupId(b));
+
+    [Test]
+    public async Task Page_NoNewParams_NoGroups()
+    {
+        var s = await SetupAsync();
+        await using var _ = s.Agent;
+        await RunAsync(s, [KrOv(s, 1)]);
+
+        var page = await PageAsync(s.Admin, s.Ov);
+
+        page.Groups.ShouldBeNull();
+        page.Items.ShouldHaveSingleItem().GroupKey.ShouldBeNull();
+    }
+
+    [Test]
+    public async Task Page_GroupByPair_RowsOrderedAndLabelled()
+    {
+        var s = await SetupAsync();
+        await using var _ = s.Agent;
+        await RunAsync(s, [KrOv(s, 1), ArOv(s, 2), KrOv(s, 3), ArOv(s, 4)]);
+
+        var page = await PageAsync(s.Admin, s.Ov, "?groupBy=pair");
+
+        page.Groups!.Select(g => g.Count).Sum().ShouldBe(4);
+        page.Groups!.Count.ShouldBe(2);
+        var order = page.Groups!.Select(g => g.Key).ToList();
+        page.Items.Select(r => r.GroupKey).ShouldBe(page.Items.Select(r => r.GroupKey).OrderBy(k => order.IndexOf(k!)).ToList());
+        page.Items.Where(r => r.Collision.Number is 1 or 3).Select(r => r.GroupLabel).Distinct().ShouldHaveSingleItem().ShouldNotBeNull().ShouldContain("КР");
+    }
+
+    [Test]
+    public async Task Page_FilterByCheckModelCategory()
+    {
+        var s = await SetupAsync();
+        await using var _ = s.Agent;
+        await RunAsync(s, [KrOv(s, 1) with { Checks = [Check("КР", "ОВ")] }, ArOv(s, 2) with { Checks = [Check("АР", "ОВ")], CategoryA = "OST_Doors" }, ArOv(s, 3) with { Checks = [Check("АР", "ОВ")] }]);
+
+        (await PageAsync(s.Admin, s.Ov, $"?check={Check("АР", "ОВ")}")).Total.ShouldBe(2);
+        (await PageAsync(s.Admin, s.Ov, "?model=POL_K1_KR.rvt")).Items.ShouldHaveSingleItem().Collision.Number.ShouldBe(1);
+        (await PageAsync(s.Admin, s.Ov, "?category=OST_Doors")).Items.ShouldHaveSingleItem().Collision.Number.ShouldBe(2);
+    }
+
+    [Test]
+    public async Task Page_Facets_ChecksModelsCategories_IgnoreOwnFilter()
+    {
+        var s = await SetupAsync();
+        await using var _ = s.Agent;
+        await RunAsync(s, [KrOv(s, 1) with { Checks = [Check("КР", "ОВ")] }, ArOv(s, 2) with { Checks = [Check("АР", "ОВ")] }, ArOv(s, 3) with { Checks = [Check("АР", "ОВ")] }]);
+
+        var facets = (await PageAsync(s.Admin, s.Ov, "?model=POL_K1_AR.rvt")).Facets;
+
+        facets.Models!.Select(m => (m.Value, m.Count)).ShouldBe([("POL_K1_AR.rvt", 2), ("POL_K1_KR.rvt", 1)]);
+        facets.Checks!.Select(c => (c.Label, c.Count)).ShouldBe([("АР × ОВ", 2)]);
+        facets.Categories!.Select(c => c.Value).ShouldContain("OST_Walls");
+    }
+
+    [Test]
+    public async Task Page_StuckDays_OnlyStuck()
+    {
+        var s = await SetupAsync();
+        await using var _ = s.Agent;
+        await RunAsync(s, [KrOv(s, 1), KrOv(s, 2)]);
+        _time.Advance(TimeSpan.FromDays(20));
+        await AssignAsync(s, await IdAsync(s, 2), "SideA");
+
+        var page = await PageAsync(s.Admin, s.Ov, "?stuckDays=14");
+
+        page.Items.ShouldHaveSingleItem().Collision.Number.ShouldBe(1);
+    }
 }
