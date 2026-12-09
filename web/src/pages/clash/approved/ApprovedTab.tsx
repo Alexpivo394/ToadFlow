@@ -156,10 +156,12 @@ export function ApprovedTab({ partId, canEdit, canRun }: { partId: string; canEd
   }, [check, element]);
   // Группировка по элементу требует раздел: без выбранного — первый раздел части; пока часть не загружена, разделов нет —
   // список без группировки (запрос группы без раздела сервер отклоняет).
+  // Пары наборов считаются внутри проверки: без выбранной — без группировки.
   const shown = useMemo<ListParams>(() => {
+    if (list.group === 'setpair' && !check) return { ...list, group: 'none', setpair: undefined };
     if (list.group !== 'element' || list.side) return list;
     return disciplines[0] ? { ...list, side: disciplines[0] } : { ...list, group: 'none' };
-  }, [list, disciplines]);
+  }, [list, disciplines, check]);
   const source = useMemo<ListSource>(() => ({
     list: (p) => `/api/clash/parts/${partId}/approved/collisions?${extra(toQuery(p))}&pageSize=${PageSize}`,
     partId,
@@ -222,7 +224,7 @@ export function ApprovedTab({ partId, canEdit, canRun }: { partId: string; canEd
 
         <Stack gap={0} w={{ base: 400, xl: 470 }} style={{ flexShrink: 0, borderRight: '1px solid var(--mantine-color-default-border)' }}>
           <Stack gap={6} p="xs" style={{ borderBottom: '1px solid var(--mantine-color-default-border)' }}>
-            <ListFilters params={list} facets={facets.data ?? undefined} fields={['q', 'status', 'pair', 'level', 'sort', 'group', 'more']}
+            <ListFilters params={list} facets={facets.data ?? undefined} fields={['q', 'status', 'pair', 'level', 'sort', 'group', 'more']} setPairEnabled={!!check}
               onChange={setList} onOpen={open} onMore={() => setMore((m) => !m)} />
             {more && (
               <Group gap="xs">

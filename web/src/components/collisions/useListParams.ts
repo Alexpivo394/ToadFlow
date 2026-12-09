@@ -15,12 +15,15 @@ export type ListParams = {
   level?: string;
   assignee?: 'all' | 'mine' | 'taken';
   sort: 'depth' | 'number' | 'level' | 'setpair';
-  group: 'none' | 'element' | 'setpair';
+  /** `element` — по элементу своей стороны; `check`, `setpair`, `pair`, `level`, `model` — по значению фильтра (KeyGroupPage). */
+  group: 'none' | 'element' | 'check' | 'setpair' | 'pair' | 'level' | 'model';
   /** Раздел, по элементам которого группировать. */
   side?: string;
   model?: string;
   category?: string;
   stuckDays?: number;
+  /** Пара наборов выбранной проверки — строки группы «по паре наборов». */
+  setpair?: string;
   page: number;
 };
 
@@ -30,7 +33,7 @@ export const baseListParams: ListParams = { status: 'open', sort: 'depth', group
 export const OpenStatuses = 'New,Active,Returned,FixedPending,Unchecked';
 export const ClosedStatuses = 'Fixed,GoneByRules,Fake';
 
-const keys = ['q', 'status', 'discipline', 'pair', 'level', 'assignee', 'sort', 'group', 'side', 'model', 'category', 'stuckDays', 'page'] as const;
+const keys = ['q', 'status', 'discipline', 'pair', 'level', 'assignee', 'sort', 'group', 'side', 'model', 'category', 'stuckDays', 'setpair', 'page'] as const;
 type Key = (typeof keys)[number];
 const numeric: Key[] = ['stuckDays', 'page'];
 
@@ -113,7 +116,7 @@ export function toQuery(p: ListParams): string {
   const query = new URLSearchParams();
   const status = p.status === 'open' ? OpenStatuses : p.status === 'closed' ? ClosedStatuses : p.status;
   if (status) query.set('status', status);
-  const text: [string, string | undefined][] = [['q', p.q?.trim()], ['discipline', p.discipline], ['pair', p.pair], ['level', p.level], ['model', p.model], ['category', p.category]];
+  const text: [string, string | undefined][] = [['q', p.q?.trim()], ['discipline', p.discipline], ['pair', p.pair], ['level', p.level], ['model', p.model], ['category', p.category], ['setpair', p.setpair]];
   for (const [key, value] of text) if (value) query.set(key, value);
   if (p.stuckDays) query.set('stuckDays', String(p.stuckDays));
   if (p.assignee === 'mine') query.set('scope', 'tofix');

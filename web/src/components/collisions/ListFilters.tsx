@@ -35,6 +35,11 @@ const sortOptions = [
 const groupOptions = [
   { value: 'none', label: 'Без группировки' },
   { value: 'element', label: 'По элементу' },
+  { value: 'check', label: 'По проверке' },
+  { value: 'setpair', label: 'По паре наборов' },
+  { value: 'pair', label: 'По паре разделов' },
+  { value: 'level', label: 'По уровню' },
+  { value: 'model', label: 'По модели' },
 ];
 
 /** Номер коллизии или её Id из вставленного текста «ToadClash №123 — часть» и/или ссылки с `collision=`; ссылка важнее. */
@@ -82,7 +87,7 @@ function CommitSearch({ value, onCommit, onPaste }: { value: string; onCommit: (
  * Вставка в поиск текста «ToadClash №123» или ссылки на коллизию открывает её. Поиск применяется по Enter или уходу из
  * поля; `sorts`, `groups` и `levelData` заменяют стандартные варианты, когда у списка они свои (отчёт, черновик).
  */
-export function ListFilters({ params, facets, fields, onChange, onOpen, onMore, sorts, groups, levelData }: {
+export function ListFilters({ params, facets, fields, onChange, onOpen, onMore, sorts, groups, levelData, setPairEnabled = false }: {
   params: ListParams;
   facets?: CollisionFacets;
   fields: ListField[];
@@ -92,6 +97,8 @@ export function ListFilters({ params, facets, fields, onChange, onOpen, onMore, 
   sorts?: Option[];
   groups?: Option[];
   levelData?: Option[];
+  /** Группировка «По паре наборов» доступна: пары наборов считаются внутри выбранной проверки. */
+  setPairEnabled?: boolean;
 }) {
   const has = (field: ListField) => fields.includes(field);
   const onPaste = (e: ClipboardEvent<HTMLInputElement>) => {
@@ -129,7 +136,7 @@ export function ListFilters({ params, facets, fields, onChange, onOpen, onMore, 
           onChange={(v) => onChange({ sort: (v ?? params.sort) as ListParams['sort'] })} />
       )}
       {has('group') && (
-        <Select size="xs" w={170} aria-label="Группировка" allowDeselect={false} value={params.group} data={groups ?? groupOptions}
+        <Select size="xs" w={170} aria-label="Группировка" allowDeselect={false} value={params.group} data={groups ?? groupOptions.filter((o) => o.value !== 'setpair' || setPairEnabled)}
           onChange={(v) => onChange({ group: (v ?? params.group) as ListParams['group'] })} />
       )}
       {has('more') && onMore && <Button size="compact-xs" variant="subtle" onClick={onMore}>Ещё фильтры</Button>}

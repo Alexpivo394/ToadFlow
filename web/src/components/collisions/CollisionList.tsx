@@ -5,7 +5,8 @@ import { Fragment, type MouseEvent, type ReactNode, useEffect, useMemo, useState
 import { ApiError, apiFetch } from '../../api/client';
 import { useApi } from '../../api/queries';
 import type {
-  BulkFilter, BulkRefusal, BulkRequest, BulkResult, CollisionPage, CollisionRow, ElementGroup, ElementGroupPage, MyCollisionPage, MyCollisionRow,
+  BulkFilter, BulkRefusal, BulkRequest, BulkResult, CollisionPage, CollisionRow, ElementGroup, ElementGroupPage, KeyGroup, KeyGroupPage, MyCollisionPage,
+  MyCollisionRow,
 } from '../../api/types';
 import { categoryLabel } from '../../lib/categories';
 import { Side } from '../../pages/clash/approved/ApprovedTab';
@@ -82,7 +83,7 @@ function pageSizeOf(url: string): number {
 export const UnseenHint = 'Вы ещё не открывали эту коллизию — она появилась или вернулась после вашего последнего просмотра. Откройте карточку, и отметка снимется';
 
 /** Поля запроса списка, которые сервер понимает и в фильтре массового действия. */
-const bulkKeys = ['status', 'check', 'discipline', 'pair', 'level', 'model', 'q', 'element', 'category', 'scope', 'object', 'since'] as const;
+const bulkKeys = ['status', 'check', 'discipline', 'pair', 'level', 'model', 'q', 'element', 'category', 'scope', 'object', 'since', 'setpair'] as const;
 
 /**
  * Фильтр «все по фильтру» — ровно запрос списка: берётся из адреса списка, чтобы добавки страницы (проверка, элемент, «новые
@@ -180,7 +181,8 @@ function errorText(e: unknown, fallback: string): string {
 }
 
 /**
- * Список коллизий: строки страницами или группы по элементу своей стороны (`group=element`). С `bulk` — флажки, полоса
+ * Список коллизий: строки страницами, группы по элементу своей стороны (`group=element`) или по значению фильтра (проверка, пара
+ * наборов, пара разделов, уровень, модель). С `bulk` — флажки, полоса
  * выделения и массовые действия. Флажок строки виден при наведении или когда что-то выделено; Shift — диапазон на странице.
  */
 export function CollisionList({ source, params, selectedId, onSelect, bulk = false, canEdit = true, onParams, onItems, extra, heading }: {
@@ -202,10 +204,12 @@ export function CollisionList({ source, params, selectedId, onSelect, bulk = fal
   heading?: (item: ListItem) => string | null;
 }) {
   const queryClient = useQueryClient();
-  const grouped = params.group === 'element';
+  const byElement = params.group === 'element';
+  const grouped = params.group !== 'none';
   const url = source.list(params);
-  const page = useApi<AnyPage | ElementGroupPage>(['clash-list', url], url, { keepPrevious: true });
-  const groups = grouped && page.data && 'groups' in page.data ? page.data : null;
+  const page = useApi<AnyPage | ElementGroupPage | KeyGroupPage>(['clash-list', url], url, { keepPrevious: true });
+  const keyGroups = grouped && !byElement && page.data && 'by' in page.data ? page.data : null;
+  const groups = byElement && page.data && 'groups' in page.data && !('by' in page.data) ? page.data as ElementGroupPage : null;
   const flat = !grouped && page.data && !('groups' in page.data) ? page.data : null;
   const rows = useMemo(() => items(flat), [flat]);
 
@@ -233,9 +237,10 @@ export function CollisionList({ source, params, selectedId, onSelect, bulk = fal
   // Диапазон Shift — в пределах одной страницы.
   useEffect(() => setLast(null), [url]);
 
-  const total = groups ? groups.collisions : flat?.total ?? 0;
+  const total = groups ? groups.collisions : keyGroups ? keyGroups.collisions : flat?.total ?? 0;
   const count = byFilter ? total : selected.size;
-  const filterTotal = source.partId && !grouped ? total : null;
+  // «Все по фильтру» — ровно запрос списка; у групп по элементу коллизии своих элементов — не весь фильтр.
+  const filterTotal = source.partId && !byElement ? total : null;
 
   const pick = (item: ListItem): Picked => ({
     partId: item.partId ?? source.partId, partName: item.my?.partName, disciplineA: item.row.disciplineA, disciplineB: item.row.disciplineB,
@@ -258,22 +263,25 @@ export function CollisionList({ source, params, selectedId, onSelect, bulk = fal
   };
 
   const elementKey = (g: ElementGroup) => `${g.model}:${g.uniqueId}`;
-  const elementUrl = (g: ElementGroup) => withQuery(source.list({ ...params, group: 'none', side: undefined, page: 1 }), { element: elementKey(g), group: null, side: null });
+  const rowsUrl = (patch: Record<string, string>) =>
+    withQuery(source.list({ ...params, group: 'none', side: undefined, page: 1 }), { ...patch, group: null, side: null });
+  const elementUrl = (g: ElementGroup) => rowsUrl({ element: elementKey(g) });
+  /** Строки группы по ключу — тот же список с ключом группы в своём фильтре (группа «по проверке» — фильтр `check`). */
+  const keyUrl = (g: KeyGroup) => rowsUrl({ [keyGroups!.by]: g.key });
 
   /** Все коллизии группы — страницами по наибольшему размеру сервера, не больше предела массового действия. */
-  const loadGroup = async (g: ElementGroup): Promise<ListItem[]> => {
-    const want = Math.min(g.count, BulkLimit);
+  const loadGroup = async (groupUrl: string, size: number): Promise<ListItem[]> => {
+    const want = Math.min(size, BulkLimit);
     const all: ListItem[] = [];
     for (let p = 1; all.length < want; p++) {
-      const batch = items(await apiFetch<AnyPage>(withQuery(elementUrl(g), { pageSize: String(MaxPageSize), page: String(p) })));
+      const batch = items(await apiFetch<AnyPage>(withQuery(groupUrl, { pageSize: String(MaxPageSize), page: String(p) })));
       all.push(...batch);
       if (batch.length < MaxPageSize) break;
     }
     return all.slice(0, want);
   };
 
-  const toggleGroup = async (g: ElementGroup) => {
-    const key = elementKey(g);
+  const toggleGroup = async (key: string, groupUrl: string, size: number) => {
     const known = groupIds.get(key);
     if (known && known.every((i) => selected.has(i.row.id))) {
       setSelected((prev) => {
@@ -284,7 +292,7 @@ export function CollisionList({ source, params, selectedId, onSelect, bulk = fal
       return;
     }
     try {
-      const list = known ?? await loadGroup(g);
+      const list = known ?? await loadGroup(groupUrl, size);
       setGroupIds((prev) => new Map(prev).set(key, list));
       setByFilter(false);
       setSelected((prev) => {
@@ -397,7 +405,7 @@ export function CollisionList({ source, params, selectedId, onSelect, bulk = fal
   });
 
   const size = pageSizeOf(url);
-  const pages = Math.max(1, Math.ceil((groups ? groups.groups : flat?.total ?? 0) / size));
+  const pages = Math.max(1, Math.ceil((groups ? groups.groups : keyGroups ? keyGroups.groups : flat?.total ?? 0) / size));
   const summary = outcome && [
     `Готово: ${n(outcome.done)}`,
     ...(outcome.unchanged > 0 ? [`без изменений: ${n(outcome.unchanged)}`] : []),
@@ -432,7 +440,7 @@ export function CollisionList({ source, params, selectedId, onSelect, bulk = fal
           return (
             <Stack key={key} gap={0}>
               <Group gap={4} wrap="nowrap" px="xs" py={4} bg="var(--mantine-color-default-hover)" style={{ borderBottom: '1px solid var(--mantine-color-default-border)' }}>
-                {bulk && <Checkbox size="xs" aria-label={`Выделить группу ID ${g.elementId}`} checked={byFilter || all} onChange={() => void toggleGroup(g)} />}
+                {bulk && <Checkbox size="xs" aria-label={`Выделить группу ID ${g.elementId}`} checked={byFilter || all} onChange={() => void toggleGroup(key, elementUrl(g), g.count)} />}
                 <UnstyledButton style={{ flex: 1, minWidth: 0 }} aria-label={`Группа ID ${g.elementId} — ${g.count}`}
                   onClick={() => setExpanded((prev) => { const next = new Set(prev); if (!next.delete(key)) next.add(key); return next; })}>
                   <Group gap={6} wrap="nowrap">
@@ -450,13 +458,37 @@ export function CollisionList({ source, params, selectedId, onSelect, bulk = fal
             </Stack>
           );
         })}
+        {keyGroups?.items.map((g) => {
+          const key = `${keyGroups.by}:${g.key}`;
+          const ids = groupIds.get(key);
+          const all = ids !== undefined && ids.length > 0 && ids.every((i) => selected.has(i.row.id));
+          const open = expanded.has(key);
+          return (
+            <Stack key={key} gap={0}>
+              <Group gap={4} wrap="nowrap" px="xs" py={4} bg="var(--mantine-color-default-hover)" style={{ borderBottom: '1px solid var(--mantine-color-default-border)' }}>
+                {bulk && <Checkbox size="xs" aria-label={`Выделить группу ${g.label}`} checked={byFilter || all} onChange={() => void toggleGroup(key, keyUrl(g), g.count)} />}
+                <UnstyledButton style={{ flex: 1, minWidth: 0 }} aria-label={`Группа ${g.label} — ${g.count}`}
+                  onClick={() => setExpanded((prev) => { const next = new Set(prev); if (!next.delete(key)) next.add(key); return next; })}>
+                  <Group gap={6} wrap="nowrap">
+                    <Text size="xs" c="dimmed">{open ? '▾' : '▸'}</Text>
+                    <Text size="xs" fw={600} truncate style={{ flex: 1, minWidth: 0 }}>{g.label}</Text>
+                    <Badge size="sm" variant="light">{n(g.count)}</Badge>
+                    <Text size="xs" c="dimmed">до {Math.round(g.maxDepthMm)} мм</Text>
+                  </Group>
+                </UnstyledButton>
+              </Group>
+              {open && <GroupRows url={keyUrl(g)} total={g.count} render={renderRows} />}
+            </Stack>
+          );
+        })}
         {flat && renderRows(rows)}
-        {page.data && (groups ? groups.items.length === 0 : rows.length === 0) && <Text size="sm" c="dimmed" p="sm">Коллизий нет</Text>}
+        {page.data && (groups ? groups.items.length === 0 : keyGroups ? keyGroups.items.length === 0 : rows.length === 0) && <Text size="sm" c="dimmed" p="sm">Коллизий нет</Text>}
         {page.error && <Text size="sm" c="red" p="sm">{page.error.message}</Text>}
       </ScrollArea>
       <Group justify="space-between" px="xs" py={4} style={{ borderTop: '1px solid var(--mantine-color-default-border)' }}>
         <Text size="xs" c="dimmed">
-          {groups ? `Элементов: ${n(groups.groups)} · коллизий: ${n(groups.collisions)}` : `${n(flat?.total ?? 0)} коллизий · ↑ ↓ листать`}
+          {groups ? `Элементов: ${n(groups.groups)} · коллизий: ${n(groups.collisions)}`
+            : keyGroups ? `Групп: ${n(keyGroups.groups)} · коллизий: ${n(keyGroups.collisions)}` : `${n(flat?.total ?? 0)} коллизий · ↑ ↓ листать`}
         </Text>
         {onParams && pages > 1 && (
           <Group gap={4}>

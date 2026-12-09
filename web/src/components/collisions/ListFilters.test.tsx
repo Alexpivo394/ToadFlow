@@ -65,3 +65,23 @@ describe('ListFilters', () => {
     expect(search.value).toBe('');
   });
 });
+
+describe('ListFilters: grouping', () => {
+  const groupOptions = async (setPairEnabled: boolean) => {
+    render(
+      <MantineProvider theme={theme}>
+        <ListFilters params={params} facets={facets} fields={['group']} onChange={vi.fn()} setPairEnabled={setPairEnabled} />
+      </MantineProvider>,
+    );
+    fireEvent.click(screen.getAllByLabelText('Группировка')[0]);
+    return (await screen.findAllByRole('option')).map((o) => o.textContent);
+  };
+
+  it('Grouping_SetPairOnlyWithCheck', async () => {
+    expect(await groupOptions(false)).toEqual(['Без группировки', 'По элементу', 'По проверке', 'По паре разделов', 'По уровню', 'По модели']);
+  });
+
+  it('Grouping_SetPairWithCheck', async () => {
+    expect(await groupOptions(true)).toContain('По паре наборов');
+  });
+});

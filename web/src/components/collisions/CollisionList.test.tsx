@@ -342,3 +342,34 @@ describe('CollisionList: who fixes', () => {
     expect(screen.queryByRole('menuitem', { name: 'Сторона A' })).toBeNull();
   });
 });
+
+describe('CollisionList: groups by filter value', () => {
+  const keyed = (url: string) => {
+    const p = new URL(url, 'http://x').searchParams;
+    return p.has('check') ? { total: 2, items: [collision(1), collision(3)] }
+      : { by: 'check', groups: 2, collisions: 3, items: [{ key: 'a|b', label: 'АР × ОВ', count: 2, maxDepthMm: 55 }, { key: 'a|a', label: 'АР × АР', count: 1, maxDepthMm: 10 }] };
+  };
+
+  it('KeyGroups_RenderWithCounts_ExpandToFilteredRows', async () => {
+    list({ ...base, group: 'check' }, { '/api/clash/parts/p1/collisions': keyed });
+
+    expect(await screen.findByText('Групп: 2 · коллизий: 3')).toBeTruthy();
+    expect(screen.getByText('до 55 мм')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Группа АР × ОВ — 2' }));
+    expect(await screen.findByRole('button', { name: 'Коллизия 3' })).toBeTruthy();
+    const expanded = calls().map(([url]) => new URL(url, 'http://x').searchParams).find((p) => p.has('check'))!;
+    expect([expanded.get('check'), expanded.has('group')]).toEqual(['a|b', false]);
+  });
+
+  it('KeyGroups_Checkbox_SelectsGroupRows', async () => {
+    list({ ...base, group: 'check' }, { '/api/clash/parts/p1/collisions': keyed });
+
+    fireEvent.click(await screen.findByRole('checkbox', { name: 'Выделить группу АР × ОВ' }));
+    expect(await screen.findByText('Выделено 2')).toBeTruthy();
+  });
+
+  it('BulkFilter_CarriesSetPair', () => {
+    const filter = bulkFilterOf({ ...base, setpair: 'x|y' }, { list: (p) => `/api/x?${toQuery(p)}&check=k`, partId: 'p1' });
+    expect(filter).toMatchObject({ check: 'k', setpair: 'x|y' });
+  });
+});

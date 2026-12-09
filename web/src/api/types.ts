@@ -1407,6 +1407,24 @@ export interface ElementGroupPage {
   items: ElementGroup[];
 }
 
+/** Группа по значению фильтра: `key` — значение, которым список отбирает её строки. */
+export interface KeyGroup {
+  key: string;
+  label: string;
+  count: number;
+  maxDepthMm: number;
+}
+
+export type KeyGroupBy = 'check' | 'setpair' | 'pair' | 'level' | 'model';
+
+export interface KeyGroupPage {
+  by: KeyGroupBy;
+  groups: number;
+  /** Коллизий без повторов: коллизия двух проверок или уровней — в обеих группах, но считается один раз. */
+  collisions: number;
+  items: KeyGroup[];
+}
+
 export type BulkAction = 'Take' | 'Assignee' | 'Fake' | 'FixedPending' | 'Note' | 'Seen';
 
 export interface BulkFilter {
@@ -1425,6 +1443,8 @@ export interface BulkFilter {
   scope?: string;
   object?: string;
   since?: string;
+  /** Пара наборов проверки `check`: `{A:N}|{B:N}`. */
+  setpair?: string;
 }
 
 export interface BulkRequest {
