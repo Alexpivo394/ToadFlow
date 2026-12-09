@@ -411,3 +411,17 @@ describe('CollisionList: selecting with keys', () => {
     expect(screen.queryByText(/Выделено/)).toBeNull();
   });
 });
+
+describe('CollisionList: range inside a group', () => {
+  it('Select_ShiftClick_RangeInsideExpandedGroup', async () => {
+    renderUi(<CollisionList source={source} params={{ ...base, group: 'check' }} selectedId={null} onSelect={() => {}} bulk />, {
+      '/api/clash/parts/p1/collisions': (url: string) => new URL(url, 'http://x').searchParams.has('check')
+        ? { total: 3, items: [collision(1), collision(2), collision(3)] }
+        : { by: 'check', groups: 1, collisions: 3, items: [{ key: 'a|b', label: 'АР × ОВ', count: 3, maxDepthMm: 40 }] },
+    });
+    fireEvent.click(await screen.findByRole('button', { name: 'Группа АР × ОВ — 3' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Коллизия 1' }), { ctrlKey: true });
+    fireEvent.click(screen.getByRole('button', { name: 'Коллизия 3' }), { shiftKey: true });
+    expect(await screen.findByText('Выделено 3')).toBeTruthy();
+  });
+});

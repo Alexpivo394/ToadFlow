@@ -223,7 +223,8 @@ export function CollisionList({ source, params, selectedId, onSelect, bulk = fal
   const [byFilter, setByFilter] = useState(false);
   const [groupIds, setGroupIds] = useState<Map<string, ListItem[]>>(new Map());
   const [expanded, setExpanded] = useState<Set<string>>(new Set());
-  const [last, setLast] = useState<number | null>(null);
+  // Последняя отмеченная строка — по Id: диапазон Shift строится в том же списке (странице или раскрытой группе), где она есть.
+  const [last, setLast] = useState<string | null>(null);
   const [choice, setChoice] = useState<BulkChoice | null>(null);
   const [busy, setBusy] = useState(false);
   const [conflict, setConflict] = useState<{ error: string; count: number } | null>(null);
@@ -240,7 +241,7 @@ export function CollisionList({ source, params, selectedId, onSelect, bulk = fal
     setExpanded(new Set());
     setGroupIds(new Map());
   }, [resetKey]);
-  // Диапазон Shift — в пределах одной страницы.
+  // Диапазон Shift — в пределах одной страницы или группы.
   useEffect(() => setLast(null), [url]);
 
   const total = groups ? groups.collisions : keyGroups ? keyGroups.collisions : flat?.total ?? 0;
@@ -258,14 +259,15 @@ export function CollisionList({ source, params, selectedId, onSelect, bulk = fal
     setSelected((prev) => {
       const next = new Map(prev);
       const on = !next.has(item.row.id);
-      const range = e.shiftKey && last !== null && list === rows ? list.slice(Math.min(last, index), Math.max(last, index) + 1) : [item];
+      const from = e.shiftKey && last !== null ? list.findIndex((r) => r.row.id === last) : -1;
+      const range = from >= 0 ? list.slice(Math.min(from, index), Math.max(from, index) + 1) : [item];
       for (const r of range) {
         if (on) next.set(r.row.id, pick(r));
         else next.delete(r.row.id);
       }
       return next;
     });
-    if (list === rows) setLast(index);
+    setLast(item.row.id);
   };
 
   const elementKey = (g: ElementGroup) => `${g.model}:${g.uniqueId}`;
