@@ -12,6 +12,19 @@ services:
     image: postgres:17
     restart: unless-stopped
     logging: *logging
+    # Память базы: по умолчанию Postgres берёт 128 МБ кеша, и таблицы коллизий читаются с диска. Значения — под хост с 16+ ГБ;
+    # на машине меньше уменьшите в .env. shm_size — под параллельные запросы (по умолчанию Docker даёт 64 МБ).
+    shm_size: ${POSTGRES_SHM_SIZE:-1g}
+    command:
+      - postgres
+      - -c
+      - shared_buffers=${POSTGRES_SHARED_BUFFERS:-2GB}
+      - -c
+      - effective_cache_size=${POSTGRES_EFFECTIVE_CACHE_SIZE:-8GB}
+      - -c
+      - work_mem=${POSTGRES_WORK_MEM:-16MB}
+      - -c
+      - maintenance_work_mem=256MB
     environment:
       POSTGRES_DB: toadflow
       POSTGRES_USER: toadflow
