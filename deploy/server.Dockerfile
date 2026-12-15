@@ -14,7 +14,13 @@ COPY src/ToadFlow.Server.Host/ToadFlow.Server.Host.csproj src/ToadFlow.Server.Ho
 RUN dotnet restore src/ToadFlow.Server.Host/ToadFlow.Server.Host.csproj
 
 COPY src/ src/
-RUN dotnet publish src/ToadFlow.Server.Host/ToadFlow.Server.Host.csproj -c Release -o /app --no-restore
+# Версия — из первой строки Changelog.md («# 3.7.2 — 2026-12-15»): без неё сборка ставит 1.0.0, и «Обзор» показывает не ту версию.
+# Выпуск ещё готовится — версия с суффиксом -dev.
+COPY Changelog.md ./
+RUN VERSION=$(head -n 1 Changelog.md | sed -E 's/^# ([0-9]+\.[0-9]+\.[0-9]+).*/\1/') \
+    && case "$VERSION" in [0-9]*.[0-9]*.[0-9]*) ;; *) echo "Нет версии в первой строке Changelog.md" >&2; exit 1 ;; esac \
+    && if head -n 1 Changelog.md | grep -q "готовится"; then VERSION="$VERSION-dev"; fi \
+    && dotnet publish src/ToadFlow.Server.Host/ToadFlow.Server.Host.csproj -c Release -o /app --no-restore -p:Version=$VERSION
 
 FROM mcr.microsoft.com/dotnet/aspnet:10.0
 WORKDIR /app
