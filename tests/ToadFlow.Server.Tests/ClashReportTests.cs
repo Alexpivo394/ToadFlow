@@ -197,7 +197,7 @@ public class ClashReportTests : ServerTest
         foreach (var (a, b) in cases)
         {
             var collision = new ClashCollision { LevelA = a, LevelB = b };
-            var row = new ReportExportRow(new ReportRow(CollisionEndpoints.Row(collision, new Dictionary<string, string>(), new Dictionary<Guid, int>()), null, null,
+            var row = new ReportExportRow(new ReportRow(CollisionEndpoints.Row(collision, new Dictionary<string, string>(), new Dictionary<Guid, int>(), new Dictionary<string, Guid>()), null, null,
                 null, null, ""), DateTimeOffset.UnixEpoch, "");
             key(collision).ShouldBe(ReportColumns.Level(row), $"{a} | {b}");
         }

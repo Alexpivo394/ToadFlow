@@ -31,7 +31,7 @@ internal static class ReportPairFile
                 labels[key] = label = selection.Ranks.Label(a, b);
             }
 
-            yield return new ReportExportRow(RunReports.Row(source, context.ModelNames, none), source.Collision.CreatedAt, label);
+            yield return new ReportExportRow(RunReports.Row(source, context, none), source.Collision.CreatedAt, label);
         }
     }
 

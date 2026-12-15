@@ -86,7 +86,8 @@ public sealed class ReportRowSource
 }
 
 /// <summary>Утверждённый прогон, по которому строится отчёт, и имена моделей его части.</summary>
-public sealed record ReportContext(EngineRun Run, IReadOnlyDictionary<string, string> ModelNames);
+/// <param name="Latest">Последние слепки моделей: от них зависит версия картинки строки.</param>
+public sealed record ReportContext(EngineRun Run, IReadOnlyDictionary<string, string> ModelNames, IReadOnlyDictionary<string, Guid> Latest);
 
 /// <summary>
 ///     Отчёт утверждённого прогона. Коллизии живут в части, а не в прогоне: «изменения прогона» — коллизии, найденные им
@@ -107,7 +108,8 @@ public sealed class RunReports(ToadFlowDb db, PartModels models, DisciplineOrder
     {
         var run = await db.Set<EngineRun>().AsNoTracking()
             .SingleOrDefaultAsync(r => r.Id == runId && r.Kind == EngineRunKind.Approved && r.State == EngineRunState.Succeeded, ct);
-        return run is null ? null : new ReportContext(run, await CollisionEndpoints.ModelNamesAsync(db, run.PartId, ct));
+        return run is null ? null : new ReportContext(run, await CollisionEndpoints.ModelNamesAsync(db, run.PartId, ct),
+            await Images.LatestSnapshots.MapAsync(db, null, ct));
     }
 
     public async Task<ReportView?> ViewAsync(Guid runId, CancellationToken ct)
@@ -310,8 +312,8 @@ public sealed class RunReports(ToadFlowDb db, PartModels models, DisciplineOrder
 
     private static readonly Func<ClashCollision, string> LevelOf = CollisionLevel.Key.Compile();
 
-    public static ReportRow Row(ReportRowSource source, IReadOnlyDictionary<string, string> names, IReadOnlyDictionary<Guid, int> suggested) =>
-        new(CollisionEndpoints.Row(source.Collision, names, suggested), source.Change, source.LastNote, source.LastNoteBy, source.LastNoteAt,
+    public static ReportRow Row(ReportRowSource source, ReportContext context, IReadOnlyDictionary<Guid, int> suggested) =>
+        new(CollisionEndpoints.Row(source.Collision, context.ModelNames, suggested, context.Latest), source.Change, source.LastNote, source.LastNoteBy, source.LastNoteAt,
             LevelOf(source.Collision));
 
     /// <summary>Пары разделов: открытые и фиктивные — сейчас, новые, вернувшиеся и исправленные — в этом прогоне.</summary>
@@ -322,7 +324,7 @@ public sealed class RunReports(ToadFlowDb db, PartModels models, DisciplineOrder
             .GroupBy(c => c.DisciplinePair)
             .Select(g => new { Pair = g.Key, Open = g.Count(c => open.Contains(c.Status)), Fake = g.Count(c => c.Status == CollisionStatus.Fake) })
             .ToListAsync(ct);
-        var context = new ReportContext(run, new Dictionary<string, string>());
+        var context = new ReportContext(run, new Dictionary<string, string>(), new Dictionary<string, Guid>());
         var changes = await Source(context, Filtered(context, Changes, new CollisionFilter(null, null, null, null, null, null, null, null, null)))
             .Select(r => new { r.Collision.DisciplinePair, r.Change }).ToListAsync(ct);
 

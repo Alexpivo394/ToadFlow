@@ -27,6 +27,9 @@ namespace ToadFlow.Server.Tests;
 /// <summary>Картинка коллизии рисуется сервером по запросу и лежит в кеше до смены версии.</summary>
 public class ClashImageTests : ServerTest
 {
+    /// <summary>Последние слепки моделей: от них зависит версия картинки.</summary>
+    private Task<Dictionary<string, Guid>> LatestAsync() => DbAsync(db => LatestSnapshots.MapAsync(db, null, CancellationToken.None));
+
     private const int Pairs = 4;
 
     private sealed record Setup(HttpClient Admin, Guid PartId, string Ar, string Ov);
@@ -165,7 +168,7 @@ public class ClashImageTests : ServerTest
     {
         var (setup, collision) = await OneAsync();
         var version = await VersionAsync(setup.Admin, collision.Id);
-        version.ShouldBe(ImageTarget.VersionOf(collision));
+        version.ShouldBe(ImageTarget.VersionOf(collision, await LatestAsync()));
         var designer = await ClientAsync(UserRole.Designer, "ОВ");
 
         var first = await designer.GetAsync($"/api/clash/collisions/{collision.Id}/image?v={version}");
@@ -270,13 +273,15 @@ public class ClashImageTests : ServerTest
     }
 
     [Test]
-    public async Task Image_NewRun_NewVersion_OldFileRemoved()
+    public async Task Image_PairModelReuploaded_NewVersion_OldFileRemoved()
     {
         var (setup, collision) = await OneAsync();
         var oldVersion = await VersionAsync(setup.Admin, collision.Id);
         (await setup.Admin.GetAsync($"/api/clash/collisions/{collision.Id}/image?v={oldVersion}")).StatusCode.ShouldBe(HttpStatusCode.OK);
-
         await RunApprovedAsync(setup, [Pair(setup, 1)]);
+        (await VersionAsync(setup.Admin, collision.Id)).ShouldBe(oldVersion); // ночной прогон без перевыгрузки кеш не сбрасывает
+
+        await RepublishArAsync(setup.Admin);
 
         var newVersion = await VersionAsync(setup.Admin, collision.Id);
         newVersion.ShouldNotBe(oldVersion);
@@ -312,7 +317,7 @@ public class ClashImageTests : ServerTest
         var survivor = await CollisionAsync(old.Id);
         survivor.UniqueIdA.ShouldBe("a1n");
         var version = await VersionAsync(setup.Admin, old.Id);
-        version.ShouldBe(ImageTarget.VersionOf(survivor));
+        version.ShouldBe(ImageTarget.VersionOf(survivor, await LatestAsync()));
         version.ShouldNotBe(oldVersion);
         FilesOf(setup.PartId, recreated.Id).ShouldBeEmpty();
         var response = await setup.Admin.GetAsync($"/api/clash/collisions/{old.Id}/image?v={version}");
@@ -376,14 +381,11 @@ public class ClashImageTests : ServerTest
     }
 
     /// <summary>
-    ///     Коллизия, исправленная два утверждённых прогона назад: прогон, нашедший её последним, уже не предыдущий у утверждённого.
-    ///     Его слепки защищены <see cref="SnapshotPublisher.ImageSnapshotDays" /> дней после окончания — картинка рисуется;
-    ///     прогон старше — слепки уходят при ротации, 410.
+    ///     Коллизия, исправленная два утверждённых прогона назад: картинка и 3D рисуются по последним выгрузкам моделей, поэтому слепки
+    ///     прогона, нашедшего её последним, не держатся — ротация их удаляет, а картинка всё равно есть.
     /// </summary>
     [Test]
-    [Arguments(0, HttpStatusCode.OK)]
-    [Arguments(15, HttpStatusCode.Gone)]
-    public async Task Image_FixedTwoRunsAgo_SnapshotsKeptForRecentRuns(int ageDays, HttpStatusCode expected)
+    public async Task Image_FixedTwoRunsAgo_DrawnFromLatestSnapshots_OldSnapshotsReleased()
     {
         var setup = await PartAsync();
         (await setup.Admin.PutJsonAsync("/api/clash/settings", new { storage = new { keepSnapshots = 1 } })).EnsureSuccessStatusCode();
@@ -392,15 +394,18 @@ public class ClashImageTests : ServerTest
         await RunApprovedAsync(setup, [], gone: [new EngineGonePair(setup.Ar, "a1", setup.Ov, "b1", "Absent", "InGeometry", null)]);
         await RepublishArAsync(setup.Admin);
         await RunApprovedAsync(setup, []);
+        await RepublishArAsync(setup.Admin);
         var collision = (await CollisionsAsync(setup.PartId)).Single();
         collision.LastFoundRunId.ShouldBe(first);
-        await DbAsync(db => db.Set<EngineRun>().Where(r => r.Id == first)
-            .ExecuteUpdateAsync(s => s.SetProperty(r => r.FinishedAt, DateTimeOffset.UtcNow.AddDays(-ageDays))));
-
-        await RepublishArAsync(setup.Admin);
+        var arOfFirst = await DbAsync(async db => (await db.Set<EngineRun>().SingleAsync(r => r.Id == first)).Models
+            .Single(m => m.ModelId.ToString("N") == setup.Ar).SnapshotId);
+        (await DbAsync(db => db.Set<ClashSnapshot>().AnyAsync(s => s.Id == arOfFirst))).ShouldBeFalse();
 
         var response = await setup.Admin.GetAsync($"/api/clash/collisions/{collision.Id}/image");
-        response.StatusCode.ShouldBe(expected, await response.Content.ReadAsStringAsync());
+
+        response.StatusCode.ShouldBe(HttpStatusCode.OK, await response.Content.ReadAsStringAsync());
+        var scene = await setup.Admin.GetAsync($"/api/clash/collisions/{collision.Id}/scene");
+        scene.StatusCode.ShouldBe(HttpStatusCode.OK, await scene.Content.ReadAsStringAsync());
     }
 
     [Test]
@@ -425,7 +430,7 @@ public class ClashImageTests : ServerTest
 
         var response = await setup.Admin.GetAsync($"/api/clash/collisions/{collision.Id}/image");
         response.StatusCode.ShouldBe(HttpStatusCode.Gone);
-        (await ErrorOf(response)).ShouldContain("выгрузка модели удалена");
+        (await ErrorOf(response)).ShouldContain("выгрузки модели нет");
         Images.Renders.ShouldBe(0);
     }
 

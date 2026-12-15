@@ -5,31 +5,45 @@ using ToadFlow.Server.Clash.Images;
 
 namespace ToadFlow.Server.Tests;
 
-/// <summary>Версия картинки — по геометрии пары, а не по прогону: ночной прогон не сбрасывает кеш картинок.</summary>
+/// <summary>
+///     Версия картинки — по последним слепкам моделей пары, а не по прогону: ночной прогон без перевыгрузки не сбрасывает кеш, а
+///     перевыгрузка модели A или B даёт новую картинку.
+/// </summary>
 public class ImageVersionTests
 {
-    private static ClashCollision Collision(Guid run, long fingerprintA = 11, long fingerprintB = 22) => new()
+    private static readonly Guid SnapshotA = Guid.NewGuid(), SnapshotB = Guid.NewGuid();
+
+    private static ClashCollision Collision(Guid run, long fingerprintA = 11) => new()
     {
         Id = Guid.NewGuid(), PartId = Guid.NewGuid(), LastFoundRunId = run, ModelA = "a", UniqueIdA = "ua", ModelB = "b", UniqueIdB = "ub",
-        FingerprintA = fingerprintA, FingerprintB = fingerprintB, X = 1, Y = 2, Z = 3
+        FingerprintA = fingerprintA, FingerprintB = 22, X = 1, Y = 2, Z = 3
     };
 
-    [Test]
-    public void NightRun_SameFingerprints_SameImageVersion()
-    {
-        ImageTarget.VersionOf(Collision(Guid.NewGuid())).ShouldBe(ImageTarget.VersionOf(Collision(Guid.NewGuid())));
+    private static Dictionary<string, Guid> Latest(Guid? a = null, Guid? b = null, Guid? context = null) =>
+        new() { ["a"] = a ?? SnapshotA, ["b"] = b ?? SnapshotB, ["c"] = context ?? Guid.NewGuid() };
 
-        // Строки без отпечатков (до 2.0) — как раньше, по прогону.
-        ImageTarget.VersionOf(Collision(Guid.NewGuid(), 0, 0)).ShouldNotBe(ImageTarget.VersionOf(Collision(Guid.NewGuid(), 0, 0)));
+    [Test]
+    public void NightRun_SameSnapshots_SameImageVersion()
+    {
+        ImageTarget.VersionOf(Collision(Guid.NewGuid()), Latest()).ShouldBe(ImageTarget.VersionOf(Collision(Guid.NewGuid(), fingerprintA: 99), Latest()));
     }
 
     [Test]
-    public async Task FingerprintChanged_NewVersion_OldKeptUntilNewReady()
+    public void PairModelReuploaded_NewVersion_ContextModelDoesNotMatter()
     {
-        var run = Guid.NewGuid();
-        var before = Collision(run);
-        var after = Collision(run, fingerprintA: 12);
-        var (v1, v2) = (ImageTarget.VersionOf(before), ImageTarget.VersionOf(after));
+        var collision = Collision(Guid.NewGuid());
+        var v1 = ImageTarget.VersionOf(collision, Latest());
+
+        ImageTarget.VersionOf(collision, Latest(a: Guid.NewGuid())).ShouldNotBe(v1);
+        ImageTarget.VersionOf(collision, Latest(b: Guid.NewGuid())).ShouldNotBe(v1);
+        ImageTarget.VersionOf(collision, Latest(context: Guid.NewGuid())).ShouldBe(v1);
+    }
+
+    [Test]
+    public async Task SnapshotChanged_NewVersion_OldKeptUntilNewReady()
+    {
+        var collision = Collision(Guid.NewGuid());
+        var (v1, v2) = (ImageTarget.VersionOf(collision, Latest()), ImageTarget.VersionOf(collision, Latest(a: Guid.NewGuid())));
         v2.ShouldNotBe(v1);
 
         var root = Path.Combine(Path.GetTempPath(), "toadflow-image-versions-" + Guid.NewGuid().ToString("N"));

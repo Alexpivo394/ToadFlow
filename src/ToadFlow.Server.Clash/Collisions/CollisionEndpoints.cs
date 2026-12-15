@@ -257,7 +257,8 @@ public static class CollisionEndpoints
         var total = await query.CountAsync(ct);
         var rows = await (await CollisionFilter.SortAsync(query, sort, ct)).Skip((Math.Max(1, page ?? 1) - 1) * size).Take(size).ToListAsync(ct);
         var suggested = await NumbersAsync(db, rows.Select(r => r.SuggestedPredecessorId).OfType<Guid>().ToList(), ct);
-        return Results.Ok(new CollisionPage(total, rows.Select(r => Row(r, names, suggested)).ToList()));
+        var latest = await Images.LatestSnapshots.MapAsync(db, null, ct);
+        return Results.Ok(new CollisionPage(total, rows.Select(r => Row(r, names, suggested, latest)).ToList()));
     }
 
     /// <summary>Фасеты списка: те же параметры, что у <see cref="ListAsync" />.</summary>
@@ -297,7 +298,7 @@ public static class CollisionEndpoints
             .Concat(samples.Select(s => new FeedEntry(s.At, CollisionFeed.DepthKind, null, $"Глубина {s.DepthMm:0} мм", null, null, s.Version, s.DepthMm)))
             .OrderByDescending(e => e.At).ThenBy(e => e.Kind == CollisionFeed.DepthKind ? 1 : 0)
             .ToList();
-        return Results.Ok(new CollisionCard(Row(collision, names, suggested), feed));
+        return Results.Ok(new CollisionCard(Row(collision, names, suggested, await Images.LatestSnapshots.MapAsync(db, null, ct)), feed));
     }
 
     private static Task<IResult> StatusAsync(Guid id, CollisionStatusRequest request, ToadFlowDb db, HttpContext http, TimeProvider time,
@@ -461,14 +462,14 @@ public static class CollisionEndpoints
             ? []
             : await db.Set<ClashCollision>().AsNoTracking().Where(c => ids.Contains(c.Id)).ToDictionaryAsync(c => c.Id, c => c.Number, ct);
 
-    internal static CollisionRow Row(ClashCollision c, IReadOnlyDictionary<string, string> names, IReadOnlyDictionary<Guid, int> suggested) => new(
+    /// <param name="latest">Последние слепки моделей (<see cref="Images.LatestSnapshots.MapAsync" />): от них зависит версия картинки.</param>
+    internal static CollisionRow Row(ClashCollision c, IReadOnlyDictionary<string, string> names, IReadOnlyDictionary<Guid, int> suggested,
+        IReadOnlyDictionary<string, Guid> latest) => new(
         c.Id, c.Number, c.Status, c.Assignee, c.FoundNow, c.DepthMm, c.X, c.Y, c.Z,
         c.ModelA, names.GetValueOrDefault(c.ModelA, c.ModelA), c.UniqueIdA, c.ElementIdA, c.DisciplineA, c.CategoryA, c.FamilyA, c.TypeA, c.LevelA,
         c.ModelB, names.GetValueOrDefault(c.ModelB, c.ModelB), c.UniqueIdB, c.ElementIdB, c.DisciplineB, c.CategoryB, c.FamilyB, c.TypeB, c.LevelB,
         c.Checks, c.FirstVersion, c.LastFoundVersion,
         c.SuggestedPredecessorId is { } p && suggested.ContainsKey(p) ? p : null,
         c.SuggestedPredecessorId is { } q && suggested.TryGetValue(q, out var number) ? number : null,
-        ImageVersionOf(c));
-
-    internal static string ImageVersionOf(ClashCollision c) => ImageTarget.VersionOf(c);
+        ImageTarget.VersionOf(c, latest));
 }

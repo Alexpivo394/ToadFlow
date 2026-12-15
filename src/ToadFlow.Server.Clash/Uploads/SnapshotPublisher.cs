@@ -91,31 +91,21 @@ public sealed class SnapshotPublisher(ToadFlowDb db, ClashStorage storage, Clash
         return ResultOf(snapshot);
     }
 
-    /// <summary>
-    ///     Сколько дней после окончания удачного утверждённого прогона его слепки не удаляются ротацией: по ним рисуются картинки
-    ///     коллизий, которые этот прогон нашёл последним (исправленные, ушедшие из-за правил, не проверенные).
-    /// </summary>
-    public const int ImageSnapshotDays = 14;
-
     public static ClashExtractResult ResultOf(ClashSnapshot snapshot) =>
         new(snapshot.Id, snapshot.Elements, snapshot.Triangles, snapshot.Inventory, snapshot.GeometryBytes, snapshot.ParametersBytes);
 
     /// <summary>
     ///     Оставляет у модели <paramref name="keep" /> последних по времени выгрузки слепков: сначала файлы, потом записи.
     ///     Слепки прогонов движка в очереди и в работе не удаляются, пока прогон не закончится, а слепки прогона — видимого
-    ///     результата части — пока у части не появится новый результат: на них открывается просмотрщик коллизий. Слепки прогона,
-    ///     предыдущего у утверждённого, тоже остаются: исправленные утверждённым прогоном коллизии рисуются по прогону, который
-    ///     нашёл их последним. Слепки удачных утверждённых прогонов моложе <see cref="ImageSnapshotDays" /> дней остаются по той же
-    ///     причине для коллизий, которые давно не находили.
+    ///     результата части или последнего утверждённого — пока у части не появится новый: на результате черновика открывается
+    ///     просмотрщик, а утверждённый — основа следующего инкрементального прогона. Картинки и 3D коллизий утверждённых проверок
+    ///     строятся по последним слепкам моделей, старые слепки им не нужны.
     /// </summary>
     public async Task PruneAsync(Guid modelId, int keep, CancellationToken ct)
     {
-        var recent = time.GetUtcNow() - TimeSpan.FromDays(ImageSnapshotDays);
         var active = (await db.Set<EngineRun>().AsNoTracking()
                 .Where(r => r.State == EngineRunState.Queued || r.State == EngineRunState.Running
-                            || (r.Kind == EngineRunKind.Approved && r.State == EngineRunState.Succeeded && r.FinishedAt >= recent)
                             || db.Set<ClashPart>().Any(p => p.ResultRunId == r.Id || p.ApprovedRunId == r.Id)
-                            || db.Set<ClashPart>().Any(p => db.Set<EngineRun>().Any(approved => approved.Id == p.ApprovedRunId && approved.PreviousRunId == r.Id))
                             || db.Set<EngineRun>().Any(next => next.PreviousRunId == r.Id
                                                               && (next.State == EngineRunState.Queued || next.State == EngineRunState.Running)))
                 .Select(r => r.Models).ToListAsync(ct))
@@ -129,7 +119,14 @@ public sealed class SnapshotPublisher(ToadFlowDb db, ClashStorage storage, Clash
         foreach (var id in stale)
         {
             var folder = storage.SnapshotFolder(modelId, id);
-            if (Directory.Exists(folder)) Directory.Delete(folder, recursive: true);
+            try
+            {
+                if (Directory.Exists(folder)) Directory.Delete(folder, recursive: true);
+            }
+            catch (DirectoryNotFoundException)
+            {
+                // Тот же слепок одновременно удалила ротация после другой выгрузки или уборщик.
+            }
         }
 
         await db.Set<ClashSnapshot>().Where(s => stale.Contains(s.Id)).ExecuteDeleteAsync(ct);

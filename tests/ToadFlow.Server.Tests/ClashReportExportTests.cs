@@ -23,6 +23,9 @@ namespace ToadFlow.Server.Tests;
 
 public class ClashReportExportTests : ServerTest
 {
+    /// <summary>Последние слепки моделей: от них зависит версия картинки.</summary>
+    private Task<Dictionary<string, Guid>> LatestAsync() => DbAsync(db => LatestSnapshots.MapAsync(db, null, CancellationToken.None));
+
     private const string Base = "http://toadflow.local";
     private const string Nbsp = " ";
 
@@ -96,8 +99,9 @@ public class ClashReportExportTests : ServerTest
         using var scope = Server.Services.CreateScope();
         var storage = scope.ServiceProvider.GetRequiredService<ClashStorage>();
         var collisions = await DbAsync(db => db.Set<ClashCollision>().AsNoTracking().Where(c => c.PartId == partId).ToListAsync());
+        var latest = await LatestAsync();
         foreach (var c in collisions)
-            await storage.WriteImageAsync(partId, c.Id, ImageTarget.VersionOf(c), new MemoryStream(TinyPng), CancellationToken.None);
+            await storage.WriteImageAsync(partId, c.Id, ImageTarget.VersionOf(c, latest), new MemoryStream(TinyPng), CancellationToken.None);
     }
 
     private static List<List<string>> SheetRows(byte[] xlsx, int sheet = 1)
@@ -402,8 +406,9 @@ public class ClashReportExportTests : ServerTest
         client.DefaultRequestHeaders.Authorization = admin.DefaultRequestHeaders.Authorization;
         var collisions = await DbAsync(db => db.Set<ClashCollision>().AsNoTracking().Where(c => c.PartId == partId).ToListAsync());
         byte[] Cached(int number) => [..TinyPng, (byte)number];
+        var latest = await LatestAsync();
         foreach (var c in collisions.Where(c => c.Number is 5 or 6))
-            await ClashStorage.WriteImageAsync(Server.ClashStorageRoot, partId, c.Id, ImageTarget.VersionOf(c), new MemoryStream(Cached(c.Number)), CancellationToken.None);
+            await ClashStorage.WriteImageAsync(Server.ClashStorageRoot, partId, c.Id, ImageTarget.VersionOf(c, latest), new MemoryStream(Cached(c.Number)), CancellationToken.None);
 
         var response = await client.GetAsync($"/api/clash/reports/{runId}/export.html?baseUrl={Base}{Pair}");
 

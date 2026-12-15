@@ -43,6 +43,15 @@ public sealed class ClashUploadCleaner(IServiceScopeFactory scopes, TimeProvider
         foreach (var upload in stale) await publisher.DiscardAsync(upload, ct);
         if (stale.Count > 0) logger.LogInformation("Удалено брошенных загрузок слепков: {Count}", stale.Count);
 
+        // Ротация идёт при каждой выгрузке модели, но слепки, которые держал прошлый результат части, освобождаются новым прогоном,
+        // а не выгрузкой: без этого прохода они ждали бы следующей выгрузки модели.
+        var keep = (await scope.ServiceProvider.GetRequiredService<ClashSettingsStore>().StorageAsync(ct)).KeepSnapshots;
+        var crowded = await db.Set<ClashSnapshot>().GroupBy(s => s.ModelId).Where(g => g.Count() > keep).Select(g => g.Key).ToListAsync(ct);
+        var before = await db.Set<ClashSnapshot>().CountAsync(ct);
+        foreach (var model in crowded) await publisher.PruneAsync(model, keep, ct);
+        var pruned = before - await db.Set<ClashSnapshot>().CountAsync(ct);
+        if (pruned > 0) logger.LogInformation("Ротация слепков коллизий по всем моделям: удалено {Count}", pruned);
+
         if (!Directory.Exists(storage.Root)) return;
 
         var uploads = (await db.Set<ClashUpload>().AsNoTracking().Select(u => u.Id).ToListAsync(ct)).ToHashSet();

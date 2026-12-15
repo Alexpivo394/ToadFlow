@@ -189,6 +189,7 @@ public sealed class ModelCollisions(ToadFlowDb db, DisciplineOrder order, TimePr
 
         var names = await MyEndpoints.ModelNamesAsync(db, rows, ct);
         var suggested = await CollisionEndpoints.NumbersAsync(db, rows.Select(r => r.SuggestedPredecessorId).OfType<Guid>().ToList(), ct);
+        var latest = await Images.LatestSnapshots.MapAsync(db, null, ct);
         var taken = await MyEndpoints.TakenAsync(db, ids, ct);
         var unseen = await MyCollisions.UnseenAsync(db, ids, userId, ct);
         var partNames = parts.ToDictionary(p => p.Id, p => p.Name);
@@ -196,7 +197,7 @@ public sealed class ModelCollisions(ToadFlowDb db, DisciplineOrder order, TimePr
         {
             var who = taken.GetValueOrDefault(c.Id);
             var inGroup = rowGroups?.GetValueOrDefault(c.Id);
-            return new ModelCollisionRow(CollisionEndpoints.Row(c, names, suggested), c.PartId, partNames[c.PartId], SideOf(c, model),
+            return new ModelCollisionRow(CollisionEndpoints.Row(c, names, suggested, latest), c.PartId, partNames[c.PartId], SideOf(c, model),
                 MineToFix(c, model), who?.Name, who?.At, unseen.Contains(c.Id), inGroup?.Key, inGroup?.Label);
         }).ToList();
 

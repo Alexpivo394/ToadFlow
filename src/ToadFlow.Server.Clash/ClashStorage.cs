@@ -33,6 +33,17 @@ public sealed class ClashStorage(ToadFlowDb db, IOptions<ClashStorageOptions> op
     public Task WriteImageAsync(Guid partId, Guid collisionId, string version, Stream content, CancellationToken ct) =>
         WriteImageAsync(Root, partId, collisionId, version, content, ct);
 
+    /// <summary>Последняя записанная картинка коллизии любой версии; null — картинок нет.</summary>
+    internal static string? LatestImage(string root, Guid partId, Guid collisionId)
+    {
+        var folder = Path.Combine(root, "images", partId.ToString("N"));
+        if (!Directory.Exists(folder)) return null;
+        var name = collisionId.ToString("N");
+        return new DirectoryInfo(folder).EnumerateFiles(name + "*.png")
+            .Where(f => f.Name == name + ".png" || f.Name.StartsWith(name + "-", StringComparison.Ordinal))
+            .OrderByDescending(f => f.LastWriteTimeUtc).FirstOrDefault()?.FullName;
+    }
+
     /// <summary>Все версии картинки коллизии.</summary>
     public void DeleteImages(Guid partId, Guid collisionId) => DeleteImages(Root, partId, collisionId, keep: null);
 

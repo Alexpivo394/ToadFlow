@@ -60,6 +60,7 @@ public static class MyEndpoints
 
         var names = await ModelNamesAsync(db, rows, ct);
         var suggested = await CollisionEndpoints.NumbersAsync(db, rows.Select(r => r.SuggestedPredecessorId).OfType<Guid>().ToList(), ct);
+        var latest = await Images.LatestSnapshots.MapAsync(db, null, ct);
         var taken = await TakenAsync(db, rows.Select(r => r.Id).ToList(), ct);
         var unseen = await MyCollisions.UnseenAsync(db, rows.Select(r => r.Id).ToList(), http.User.UserId(), ct);
         var byId = parts.ToDictionary(p => p.Id);
@@ -67,7 +68,7 @@ public static class MyEndpoints
         {
             var part = byId[c.PartId];
             var who = taken.GetValueOrDefault(c.Id);
-            return new MyCollisionRow(CollisionEndpoints.Row(c, names, suggested), part.Id, part.Name, part.Object, part.Part,
+            return new MyCollisionRow(CollisionEndpoints.Row(c, names, suggested, latest), part.Id, part.Name, part.Object, part.Part,
                 MyCollisions.MineToFix(c, disciplines), who?.Name, who?.At, unseen.Contains(c.Id));
         }).ToList();
         return Results.Ok(new MyCollisionPage(total, items));

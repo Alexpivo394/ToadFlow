@@ -49,7 +49,7 @@ public static class ReportEndpoints
         var size = Math.Clamp(pageSize ?? DraftResultEndpoints.DefaultPageSize, 1, DraftResultEndpoints.MaxPageSize);
         var (total, items) = await reports.PageAsync(context, Scope(scope), filter, sort, order, Math.Max(1, page ?? 1), size, ct);
         var suggested = await CollisionEndpoints.NumbersAsync(db, items.Select(r => r.Collision.SuggestedPredecessorId).OfType<Guid>().ToList(), ct);
-        return Results.Ok(new ReportPage(total, items.Select(r => RunReports.Row(r, context.ModelNames, suggested)).ToList()));
+        return Results.Ok(new ReportPage(total, items.Select(r => RunReports.Row(r, context, suggested)).ToList()));
     }
 
     /// <summary>Сколько строк попадёт в HTML пары с этими фильтрами и примерный размер файла — до скачивания.</summary>

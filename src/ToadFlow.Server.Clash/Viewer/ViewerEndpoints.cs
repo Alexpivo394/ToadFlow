@@ -1,4 +1,5 @@
 using Alexpivo394.Revit.Clash.Geometry;
+using ToadFlow.Contracts.Clash;
 using Microsoft.EntityFrameworkCore;
 using ToadFlow.Server.Clash.Collisions;
 using ToadFlow.Server.Clash.Engine;
@@ -58,8 +59,9 @@ public sealed record ViewerElementProperties(
     IReadOnlyList<ViewerParameter> Parameters);
 
 /// <summary>
-///     Просмотрщик коллизии: сцена вокруг коллизии, её сетки и свойства элементов. Всё берётся из слепков, на которых шёл
-///     прогон, — иначе координаты коллизии не сошлись бы с геометрией. Прогон должен быть видимым результатом своей части.
+///     Просмотрщик коллизии: сцена вокруг коллизии, её сетки и свойства элементов. У черновика всё берётся из слепков, на которых шёл
+///     прогон: его результат держит их сам. У утверждённой проверки — из последних слепков моделей (<see cref="Images.LatestSnapshots" />):
+///     3D показывает модели такими, какие они сейчас; точка коллизии — из прогона, который нашёл её последним.
 /// </summary>
 public static class ViewerEndpoints
 {
@@ -180,19 +182,22 @@ public static class ViewerEndpoints
             ? Element(run, modelId, uniqueId, storage, cache)
             : Results.NotFound(new { error = Stale });
 
-    /// <summary>Свойства элемента 3D коллизии утверждённой проверки — из слепков прогона, который нашёл её последним.</summary>
+    /// <summary>Свойства элемента 3D коллизии утверждённой проверки — из последних слепков моделей прогона, который нашёл её последним.</summary>
     public static async Task<IResult> CollisionElementAsync(Guid id, string modelId, string uniqueId, ToadFlowDb db, ClashStorage storage,
         PartElementsCache cache, CancellationToken ct)
     {
         var runId = await db.Set<ClashCollision>().AsNoTracking().Where(c => c.Id == id).Select(c => (Guid?)c.LastFoundRunId).SingleOrDefaultAsync(ct);
         if (runId is null) return Results.NotFound(new { error = "коллизия не найдена" });
         var run = await db.Set<EngineRun>().AsNoTracking().SingleOrDefaultAsync(r => r.Id == runId, ct);
-        return run is null ? Gone() : Element(run, modelId, uniqueId, storage, cache);
+        return run is null ? Gone() : Element(await Images.LatestSnapshots.ActualAsync(db, run.Models, ct), modelId, uniqueId, storage, cache);
     }
 
-    private static IResult Element(EngineRun run, string modelId, string uniqueId, ClashStorage storage, PartElementsCache cache)
+    private static IResult Element(EngineRun run, string modelId, string uniqueId, ClashStorage storage, PartElementsCache cache) =>
+        Element(run.Models, modelId, uniqueId, storage, cache);
+
+    private static IResult Element(IReadOnlyList<EngineRunModel> models, string modelId, string uniqueId, ClashStorage storage, PartElementsCache cache)
     {
-        if (run.Models.FirstOrDefault(m => m.ModelId.ToString("N") == modelId) is not { } model)
+        if (models.FirstOrDefault(m => m.ModelId.ToString("N") == modelId) is not { } model)
             return Results.NotFound(new { error = "модели нет в прогоне" });
         var folder = storage.SnapshotFolder(model.ModelId, model.SnapshotId);
         if (!File.Exists(Path.Combine(folder, "model.tcg"))) return Gone();
@@ -225,7 +230,7 @@ public static class ViewerEndpoints
         if (await VisibleRunAsync(runId, db, ct) is not { } run) return new Loaded(Results.NotFound(new { error = Stale }));
         var hit = await db.Set<ClashDraftHit>().AsNoTracking().SingleOrDefaultAsync(h => h.RunId == runId && h.Number == number, ct);
         if (hit is null) return new Loaded(Results.NotFound(new { error = Stale }));
-        return LoadTarget(run, new Target(hit.ModelA, hit.UniqueIdA, hit.ModelB, hit.UniqueIdB, hit.X, hit.Y, hit.Z, hit.DepthMm), radius, storage, cache);
+        return LoadTarget(run.Models, new Target(hit.ModelA, hit.UniqueIdA, hit.ModelB, hit.UniqueIdB, hit.X, hit.Y, hit.Z, hit.DepthMm), radius, storage, cache);
     }
 
     private static async Task<(Loaded Loaded, ClashCollision? Collision)> LoadCollisionAsync(Guid id, double? radius, ToadFlowDb db, ClashStorage storage,
@@ -235,22 +240,22 @@ public static class ViewerEndpoints
         if (collision is null) return (new Loaded(Results.NotFound(new { error = "коллизия не найдена" })), null);
         var run = await db.Set<EngineRun>().AsNoTracking().SingleOrDefaultAsync(r => r.Id == collision.LastFoundRunId, ct);
         if (run is null) return (new Loaded(Gone()), null);
-        var loaded = LoadTarget(run,
+        var loaded = LoadTarget(await Images.LatestSnapshots.ActualAsync(db, run.Models, ct),
             new Target(collision.ModelA, collision.UniqueIdA, collision.ModelB, collision.UniqueIdB, collision.X, collision.Y, collision.Z, collision.DepthMm),
             radius, storage, cache);
         return (loaded, loaded.Error is null ? collision : null);
     }
 
-    private static Loaded LoadTarget(EngineRun run, Target hit, double? radius, ClashStorage storage, PartElementsCache cache)
+    private static Loaded LoadTarget(IReadOnlyList<EngineRunModel> runModels, Target hit, double? radius, ClashStorage storage, PartElementsCache cache)
     {
         var r = radius ?? ViewerScene.DefaultRadiusMm;
         if (r is < ViewerScene.MinRadiusMm or > ViewerScene.MaxRadiusMm)
             return new Loaded(Results.BadRequest(new { error = $"Радиус — от {ViewerScene.MinRadiusMm} до {ViewerScene.MaxRadiusMm} мм" }));
 
-        var folders = run.Models.Select(m => storage.SnapshotFolder(m.ModelId, m.SnapshotId)).ToList();
+        var folders = runModels.Select(m => storage.SnapshotFolder(m.ModelId, m.SnapshotId)).ToList();
         if (folders.Any(f => !File.Exists(Path.Combine(f, "model.tcg")))) return new Loaded(Gone());
-        var indexes = cache.GetIndexes(run.Models.Select((m, i) => (m.SnapshotId, folders[i])).ToList());
-        var models = run.Models.Select((m, i) => new ViewerModel(m.ModelId, m.ModelName, m.Discipline, indexes[i])).ToList();
+        var indexes = cache.GetIndexes(runModels.Select((m, i) => (m.SnapshotId, folders[i])).ToList());
+        var models = runModels.Select((m, i) => new ViewerModel(m.ModelId, m.ModelName, m.Discipline, indexes[i])).ToList();
 
         try
         {
@@ -272,5 +277,5 @@ public static class ViewerEndpoints
             .SingleOrDefaultAsync(ct);
 
     private static IResult Gone() =>
-        Results.Json(new { error = "выгрузка модели удалена: сцену этого прогона уже не показать" }, statusCode: StatusCodes.Status410Gone);
+        Results.Json(new { error = "выгрузки модели нет: сцену не показать" }, statusCode: StatusCodes.Status410Gone);
 }

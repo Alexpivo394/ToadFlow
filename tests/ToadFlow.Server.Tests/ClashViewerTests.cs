@@ -184,7 +184,7 @@ public class ClashViewerTests : ServerTest
         var response = await setup.Admin.GetAsync($"/api/clash/runs/{setup.RunId}/hits/1/scene");
 
         response.StatusCode.ShouldBe(HttpStatusCode.Gone);
-        (await response.Content.ReadAsStringAsync()).ShouldContain("выгрузка модели удалена");
+        (await response.Content.ReadAsStringAsync()).ShouldContain("выгрузки модели нет");
     }
 
     [Test]

@@ -10,9 +10,11 @@ using ToadFlow.Server.Clash.Parts;
 
 namespace ToadFlow.Server.Clash.Images;
 
-/// <summary>Что нужно для картинки коллизии: пара элементов и точка, прогон, последним нашедший коллизию, и модели этого прогона.</summary>
-/// <param name="Models">Модели прогона со слепками; в версию не входят — их определяет прогон.</param>
-/// <param name="FingerprintA">Отпечаток геометрии элемента A; 0 — неизвестен (строки до отпечатков), тогда версия — по прогону.</param>
+/// <summary>
+///     Что нужно для картинки коллизии: пара элементов и точка, прогон, последним нашедший коллизию, и его модели — с последними
+///     слепками (<see cref="LatestSnapshots" />): картинка показывает модели такими, какие они сейчас.
+/// </summary>
+/// <param name="Models">Модели прогона с последними слепками; в версию входят слепки моделей A и B.</param>
 public sealed record ImageTarget(
     Guid CollisionId,
     Guid PartId,
@@ -24,39 +26,36 @@ public sealed record ImageTarget(
     double X,
     double Y,
     double Z,
-    IReadOnlyList<EngineRunModel> Models,
-    long FingerprintA = 0,
-    long FingerprintB = 0)
+    IReadOnlyList<EngineRunModel> Models)
 {
     /// <summary>
-    ///     Версия картинки — адрес файла в кеше и <c>?v=</c> в адресе картинки. Меняется, когда меняется то, что на картинке: геометрия
-    ///     элементов пары (отпечатки), точка коллизии или рисовальщик. Ночной прогон с теми же отпечатками даёт ту же версию — кеш
-    ///     картинок не сбрасывается каждым прогоном.
+    ///     Версия картинки — адрес файла в кеше и <c>?v=</c> в адресе картинки. Меняется, когда меняется то, что на картинке: слепок
+    ///     модели A или B (модель перевыгрузили), точка коллизии или рисовальщик. Перевыгрузка моделей окружения картинку не
+    ///     перерисовывает.
     /// </summary>
-    public string Version => VersionOf(RunId, ModelA, UniqueIdA, FingerprintA, ModelB, UniqueIdB, FingerprintB, X, Y, Z);
+    public string Version => VersionOf(ModelA, UniqueIdA, SnapshotOf(ModelA), ModelB, UniqueIdB, SnapshotOf(ModelB), X, Y, Z);
 
-    /// <summary>Версия картинки коллизии по её строке, без загрузки моделей прогона.</summary>
-    public static string VersionOf(ClashCollision c) =>
-        VersionOf(c.LastFoundRunId, c.ModelA, c.UniqueIdA, c.FingerprintA, c.ModelB, c.UniqueIdB, c.FingerprintB, c.X, c.Y, c.Z);
+    private Guid SnapshotOf(string modelKey) => Models.FirstOrDefault(m => m.ModelId.ToString("N") == modelKey)?.SnapshotId ?? Guid.Empty;
+
+    /// <summary>Версия картинки коллизии по её строке и последним слепкам моделей (<see cref="LatestSnapshots.MapAsync" />).</summary>
+    public static string VersionOf(ClashCollision c, IReadOnlyDictionary<string, Guid> latest) =>
+        VersionOf(c.ModelA, c.UniqueIdA, latest.GetValueOrDefault(c.ModelA), c.ModelB, c.UniqueIdB, latest.GetValueOrDefault(c.ModelB), c.X, c.Y, c.Z);
 
     /// <summary>
-    ///     Первые 16 hex SHA-256 строки <c>"{рисовальщик}|{A}|{UniqueId A}|{отпечаток A}|{B}|{UniqueId B}|{отпечаток B}|{X:R}|{Y:R}|{Z:R}"</c>.
-    ///     Без отпечатков вместо них — прогон: картинка тогда, как раньше, новая с каждым прогоном.
+    ///     Первые 16 hex SHA-256 строки <c>"{рисовальщик}|{A}|{UniqueId A}|{слепок A}|{B}|{UniqueId B}|{слепок B}|{X:R}|{Y:R}|{Z:R}"</c>.
     /// </summary>
-    private static string VersionOf(Guid runId, string modelA, string uniqueIdA, long fingerprintA, string modelB, string uniqueIdB, long fingerprintB,
-        double x, double y, double z)
+    private static string VersionOf(string modelA, string uniqueIdA, Guid snapshotA, string modelB, string uniqueIdB, Guid snapshotB, double x, double y, double z)
     {
-        var geometry = fingerprintA != 0 && fingerprintB != 0
-            ? string.Create(CultureInfo.InvariantCulture, $"{modelA}|{uniqueIdA}|{fingerprintA:x}|{modelB}|{uniqueIdB}|{fingerprintB:x}")
-            : $"{runId:N}|{modelA}|{uniqueIdA}|{modelB}|{uniqueIdB}";
-        var text = string.Create(CultureInfo.InvariantCulture, $"{CollisionImages.RendererVersion}|{geometry}|{x:R}|{y:R}|{z:R}");
+        var text = string.Create(CultureInfo.InvariantCulture,
+            $"{CollisionImages.RendererVersion}|{modelA}|{uniqueIdA}|{snapshotA:N}|{modelB}|{uniqueIdB}|{snapshotB:N}|{x:R}|{y:R}|{z:R}");
         return Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(text)), 0, 8);
     }
 }
 
 /// <summary>Итог запроса картинки.</summary>
 /// <param name="Status">
-///     200 — <paramref name="Path" /> есть; 404 — элемента нет в выгрузке; 410 — выгрузка удалена и кеша нет; 500 — отрисовка не
+///     200 — <paramref name="Path" /> есть (если нынешнюю не нарисовать — прежняя нарисованная); 404 — элемента нет в выгрузке;
+///     410 — выгрузки нет; 500 — отрисовка не
 ///     удалась (причина в журнале).
 /// </param>
 /// <param name="Error">Причина для ответа, если картинки нет.</param>
@@ -127,14 +126,21 @@ public sealed class CollisionImages
         var path = ClashStorage.ImagePath(_root, target.PartId, target.CollisionId, target.Version);
         if (File.Exists(path)) return Ok(path);
 
+        ImageResult result;
         try
         {
-            return await _queue.RunAsync((target.CollisionId, target.Version), priority, token => RenderOnceAsync(target, path, token), ct);
+            result = await _queue.RunAsync((target.CollisionId, target.Version), priority, token => RenderOnceAsync(target, path, token), ct);
         }
         catch (RenderQueueFullException full)
         {
             return new ImageResult(StatusCodes.Status429TooManyRequests, null, full.Message);
         }
+
+        // Элемента нет в нынешней выгрузке (удалён — коллизия исправлена) или выгрузки нет: последняя нарисованная картинка лучше пустоты.
+        if (result.Status is StatusCodes.Status404NotFound or StatusCodes.Status410Gone
+            && ClashStorage.LatestImage(_root, target.PartId, target.CollisionId) is { } previous)
+            return Ok(previous);
+        return result;
     }
 
     /// <summary>Отрисовка ключа; ошибка не кешируется — следующий запрос начнёт заново или найдёт файл.</summary>
@@ -227,5 +233,5 @@ public sealed class CollisionImages
 
     private static ImageResult Ok(string path) => new(StatusCodes.Status200OK, path, null);
 
-    private static ImageResult Gone => new(StatusCodes.Status410Gone, null, "выгрузка модели удалена: картинку этого прогона уже не нарисовать");
+    private static ImageResult Gone => new(StatusCodes.Status410Gone, null, "выгрузки модели нет: картинку не нарисовать");
 }
