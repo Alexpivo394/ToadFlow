@@ -1,5 +1,6 @@
 using System.Net;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Time.Testing;
 using Shouldly;
 using ToadFlow.Contracts;
@@ -143,6 +144,32 @@ public class ClashAnalyticsTests : ServerTest
         (all.Period.New, all.Period.Fixed, all.Period.Returned).ShouldBe((3, 1, 1));
         (last.Period.New, last.Period.Fixed, last.Period.Returned).ShouldBe((1, 1, 1));
         all.Current.Open.ShouldBe(3);
+    }
+
+    [Test]
+    public async Task Tile_SameNumbersAsAnalytics()
+    {
+        var (admin, agent, partId, engine) = await SetupAsync();
+        await using var _ = agent;
+        await RunAsync(admin, engine, partId, [Hit(1), Hit(2)], approve: true);
+        _time.Advance(TimeSpan.FromDays(3));
+        await RunAsync(admin, engine, partId, [Hit(1), Hit(3)], [Gone(2)]);
+        _time.Advance(TimeSpan.FromDays(5));
+        await RunAsync(admin, engine, partId, [Hit(1), Hit(2), Hit(3), Hit(4)]);
+        var today = await TodayAsync(admin);
+
+        var week = await AnalyticsAsync(admin, $"?from={today.AddDays(-6):yyyy-MM-dd}&to={today:yyyy-MM-dd}");
+        var series = await AnalyticsAsync(admin, $"?from={today.AddDays(-13):yyyy-MM-dd}&to={today:yyyy-MM-dd}");
+        var day = await AnalyticsAsync(admin, $"?from={today:yyyy-MM-dd}&to={today:yyyy-MM-dd}");
+        await using var scope = Server.Services.CreateAsyncScope();
+        var tile = await AnalyticsEndpoints.TileAsync(today, 14, scope.ServiceProvider.GetRequiredService<Data.ToadFlowDb>(),
+            scope.ServiceProvider.GetRequiredService<Settings.ISettingsStore>(), CancellationToken.None);
+
+        tile.Open.ShouldBe(week.Current.Open);
+        tile.Week.ShouldBe(week.Period);
+        tile.Today.ShouldBe(day.Period);
+        tile.Series.ShouldBe(series.Series.Select(p => p.Open).ToList());
+        tile.Series.Distinct().Count().ShouldBeGreaterThan(1); // ряд действительно меняется
     }
 
     [Test]

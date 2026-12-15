@@ -26,6 +26,13 @@ const affected: Record<string, (id: string) => QueryKey[]> = {
   overview: () => [['overview'], ['overview-feed'], ['me-today']],
 };
 
+/**
+ * Тяжёлые запросы (весь «Обзор», сводка фермы) перечитываются не чаще раза в {@link heavyIntervalMs}: сердцебиение агента приходит
+ * раз в 5 с, а ночью задания меняют статус десятками в минуту. Первое событие обновляет сразу, следующие за паузу — одним разом в её конце.
+ */
+const heavy = new Set(['overview', 'farm-summary']);
+export const heavyIntervalMs = 15_000;
+
 /** Паузы повторов первого подключения: потом — автоматическое переподключение SignalR. */
 const startDelaysMs = [1_000, 2_000, 5_000, 10_000, 30_000];
 
@@ -40,6 +47,31 @@ export function useLiveUpdates(enabled: boolean): void {
     if (!enabled) return;
     let stopped = false;
     let timer: ReturnType<typeof setTimeout> | null = null;
+    // Тяжёлый ключ → конец паузы и отложено ли обновление на её конец.
+    const throttled = new Map<string, { until: number; pending: boolean; timer: ReturnType<typeof setTimeout> | null }>();
+    const invalidate = (queryKey: QueryKey) => {
+      const name = queryKey.length === 1 && typeof queryKey[0] === 'string' ? queryKey[0] : null;
+      if (name === null || !heavy.has(name)) {
+        void queryClient.invalidateQueries({ queryKey });
+        return;
+      }
+      const now = Date.now();
+      const state = throttled.get(name);
+      if (state && now < state.until) {
+        if (!state.pending) {
+          state.pending = true;
+          state.timer = setTimeout(() => {
+            state.pending = false;
+            state.timer = null;
+            state.until = Date.now() + heavyIntervalMs;
+            void queryClient.invalidateQueries({ queryKey });
+          }, state.until - now);
+        }
+        return;
+      }
+      throttled.set(name, { until: now + heavyIntervalMs, pending: false, timer: null });
+      void queryClient.invalidateQueries({ queryKey });
+    };
     const connection = new HubConnectionBuilder()
       .withUrl('/hubs/ui', { accessTokenFactory: () => getToken() ?? '' })
       .withAutomaticReconnect({ nextRetryDelayInMilliseconds: (context) => Math.min(30_000, 1000 * 2 ** context.previousRetryCount) })
@@ -48,7 +80,7 @@ export function useLiveUpdates(enabled: boolean): void {
 
     connection.on('changed', (entity: string, id: string) => {
       const keys = affected[entity]?.(id) ?? [[entity]];
-      for (const queryKey of keys) void queryClient.invalidateQueries({ queryKey });
+      for (const queryKey of keys) invalidate(queryKey);
     });
     connection.onreconnected(() => void queryClient.invalidateQueries());
 
@@ -63,6 +95,7 @@ export function useLiveUpdates(enabled: boolean): void {
     return () => {
       stopped = true;
       if (timer) clearTimeout(timer);
+      for (const state of throttled.values()) if (state.timer) clearTimeout(state.timer);
       void connection.stop();
     };
   }, [enabled, queryClient]);

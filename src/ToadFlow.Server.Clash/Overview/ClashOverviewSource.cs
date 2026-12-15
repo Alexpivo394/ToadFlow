@@ -23,17 +23,13 @@ internal sealed class ClashOverviewSource : CoreOverview.IOverviewSource
             return new CoreOverview.OverviewTile(Module, "—", "данных пока нет", null, [], link);
 
         var general = services.GetRequiredService<ISettingsStore>();
-        var settings = services.GetRequiredService<ClashSettingsStore>();
         var time = services.GetRequiredService<TimeProvider>();
         var today = CoreOverview.OverviewDays.DayOf(time.GetUtcNow(), (await general.GetAsync(ct)).TimeZone);
-        Task<ClashAnalyticsView> AnalyticsAsync(DateOnly from) => AnalyticsEndpoints.AnalyticsAsync(null, null, null, from, today, null, db, general, settings, time, ct);
-
-        var week = await AnalyticsAsync(today.AddDays(-6));
-        var series = await AnalyticsAsync(today.AddDays(-(CoreOverview.OverviewDays.Count - 1)));
-        var fixedToday = (await AnalyticsAsync(today)).Period.Fixed;
-        return new CoreOverview.OverviewTile(Module, week.Current.Open.ToString(), "открыто", null,
-            [$"новых за неделю: {week.Period.New}", $"закрыто за неделю: {week.Period.Fixed}"], link,
-            series.Series.Select(p => (double)p.Open).ToList(),
+        var numbers = await AnalyticsEndpoints.TileAsync(today, CoreOverview.OverviewDays.Count, db, general, ct);
+        var fixedToday = numbers.Today.Fixed;
+        return new CoreOverview.OverviewTile(Module, numbers.Open.ToString(), "открыто", null,
+            [$"новых за неделю: {numbers.Week.New}", $"закрыто за неделю: {numbers.Week.Fixed}"], link,
+            numbers.Series.Select(p => (double)p).ToList(),
             fixedToday == 0 ? null : CoreOverview.Russian.Counted(fixedToday, "закрыта", "закрыто", "коллизия", "коллизии", "коллизий"));
     }
 

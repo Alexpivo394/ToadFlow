@@ -27,7 +27,7 @@ public static class OverviewEndpoints
     ///     вернут строку. Примечание обязательно — кто и почему, видно в ленте и журнале.
     /// </summary>
     private static async Task<IResult> ResolveAsync(string module, ResolveRequest? request, ModuleSet modules, AttentionResolutions resolutions,
-        IDomainEvents events, TimeProvider time, HttpContext http, CancellationToken ct)
+        IDomainEvents events, OverviewCache cache, TimeProvider time, HttpContext http, CancellationToken ct)
     {
         if (modules.Enabled.FirstOrDefault(m => m.Name == module) is not { } found) return Results.NotFound();
         var note = request?.Note?.Trim() ?? "";
@@ -35,12 +35,13 @@ public static class OverviewEndpoints
         if (note.Length > ResolveRequest.MaxNote) return Results.BadRequest(new { error = $"Примечание длиннее {ResolveRequest.MaxNote} символов" });
 
         await resolutions.ResolveAsync(found.Name, time.GetUtcNow(), ct);
+        cache.Invalidate();
         events.Publish(new AttentionResolved(http.User.Actor(), found.Title, note));
         return Results.NoContent();
     }
 
     private static async Task<OverviewView> OverviewAsync(CoreAttention core, ServerStatsReader stats, OverviewPulseReader pulse, ModuleSet modules,
-        IEnumerable<IOverviewSource> sources, IServiceProvider services, HttpContext http, ILoggerFactory loggers, CancellationToken ct)
+        IEnumerable<IOverviewSource> sources, OverviewCache cache, HttpContext http, ILoggerFactory loggers, CancellationToken ct)
     {
         var logger = loggers.CreateLogger(typeof(OverviewEndpoints));
         // Модули, скрытые от Наблюдателя, ему не показываются: ни плиток, ни строк «Требует внимания».
@@ -50,33 +51,49 @@ public static class OverviewEndpoints
 
         var attention = new List<AttentionItem>(await core.ListAsync(ct));
         var tiles = new List<OverviewTile>();
-        foreach (var source in enabled)
+        // Модули считаются одновременно, каждый в своей области служб (свой DbContext); готовое берётся из кеша.
+        var results = await Task.WhenAll(enabled.Select(source => cache.GetAsync(source.Module, (services, token) => ModuleAsync(source, services, logger, token), ct)));
+        foreach (var (source, result) in enabled.Zip(results))
         {
             var module = modules.Enabled.First(m => m.Name == source.Module);
-            try
-            {
-                if (await source.TileAsync(services, ct) is { } tile) tiles.Add(tile);
-            }
-            catch (Exception exception) when (exception is not OperationCanceledException || !ct.IsCancellationRequested)
-            {
-                logger.LogError(exception, "Модуль {Module} не отдал плитку «Обзора»", source.Module);
-                tiles.Add(new OverviewTile(source.Module, "—", "нет данных", null, [], module.WebPath));
-            }
-
-            try
-            {
-                attention.AddRange(await source.AttentionAsync(services, ct));
-            }
-            catch (Exception exception) when (exception is not OperationCanceledException || !ct.IsCancellationRequested)
-            {
-                logger.LogError(exception, "Модуль {Module} не отдал строки «Требует внимания»", source.Module);
-            }
+            if (result.Tile is { } tile) tiles.Add(tile);
+            else if (result.TileFailed) tiles.Add(new OverviewTile(source.Module, "—", "нет данных", null, [], module.WebPath));
+            attention.AddRange(result.Attention);
         }
 
         var rank = Rank(http.User);
         var hidden = modules.Enabled.Except(visible).Select(m => m.Name).ToHashSet();
         return new OverviewView(attention.Where(a => rank >= Rank(a.MinRole) && (a.Module is null || !hidden.Contains(a.Module))).ToList(), tiles, await stats.ReadAsync(ct),
             await pulse.ReadAsync(ct));
+    }
+
+    /// <summary>Плитка и строки внимания модуля; сбой одного не мешает другому и остальному «Обзору».</summary>
+    private static async Task<ModuleOverview> ModuleAsync(IOverviewSource source, IServiceProvider services, ILogger logger, CancellationToken ct)
+    {
+        OverviewTile? tile = null;
+        IReadOnlyList<AttentionItem> attention = [];
+        bool tileFailed = false, attentionFailed = false;
+        try
+        {
+            tile = await source.TileAsync(services, ct);
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException || !ct.IsCancellationRequested)
+        {
+            logger.LogError(exception, "Модуль {Module} не отдал плитку «Обзора»", source.Module);
+            tileFailed = true;
+        }
+
+        try
+        {
+            attention = await source.AttentionAsync(services, ct);
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException || !ct.IsCancellationRequested)
+        {
+            logger.LogError(exception, "Модуль {Module} не отдал строки «Требует внимания»", source.Module);
+            attentionFailed = true;
+        }
+
+        return new ModuleOverview(tile, attention, tileFailed, attentionFailed);
     }
 
     /// <summary>Старшинство для строк внимания: Наблюдатель &lt; Координатор &lt; Администратор; проектировщик «Обзор» не видит.</summary>

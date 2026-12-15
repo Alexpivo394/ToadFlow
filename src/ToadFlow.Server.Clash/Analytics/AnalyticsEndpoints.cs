@@ -121,6 +121,35 @@ public static class AnalyticsEndpoints
         return new ClashAnalyticsView(first, last, current, period, series, lagging, stuckDays);
     }
 
+    /// <summary>Числа плитки «Обзора»: открытые сейчас, переходы за неделю и за сегодня, открытые на конец каждого дня ряда.</summary>
+    internal sealed record TileNumbers(int Open, AnalyticsPeriod Week, AnalyticsPeriod Today, IReadOnlyList<int> Series);
+
+    /// <summary>
+    ///     Те же числа, что у <see cref="AnalyticsAsync" /> за неделю, за <paramref name="seriesDays" /> дней и за сегодня, но одним
+    ///     подсчётом открытых и одной загрузкой строк итога: без «висят», разбивок и возраста, которые плитке не нужны.
+    /// </summary>
+    internal static async Task<TileNumbers> TileAsync(DateOnly today, int seriesDays, ToadFlowDb db, ISettingsStore general, CancellationToken ct)
+    {
+        var zone = (await general.GetAsync(ct)).TimeZone;
+        var ids = await db.Set<ClashPart>().AsNoTracking().Where(p => p.ApprovedVersion != null).Select(p => p.Id).ToArrayAsync(ct);
+        var open = await db.Set<ClashCollision>().AsNoTracking().CountAsync(c => ids.Contains(c.PartId) && CollisionEndpoints.Open.Contains(c.Status), ct);
+        var end = Start(today.AddDays(1), zone);
+        var totals = await db.Set<ClashCollisionStat>().AsNoTracking()
+            .Where(s => ids.Contains(s.PartId) && s.At < end && s.Discipline == ClashCollisionStat.Total).OrderBy(s => s.At)
+            .Select(s => new StatPoint(s.PartId, s.Discipline, s.At, s.Open, s.New, s.Fixed, s.Returned)).ToListAsync(ct);
+
+        AnalyticsPeriod PeriodFrom(DateOnly first)
+        {
+            var start = Start(first, zone);
+            var rows = totals.Where(r => r.At >= start).ToList();
+            return new AnalyticsPeriod(rows.Sum(r => r.New), rows.Sum(r => r.Fixed), rows.Sum(r => r.Returned));
+        }
+
+        var series = Enumerable.Range(0, seriesDays).Select(i => today.AddDays(i - seriesDays + 1))
+            .Select(day => OpenAt(totals, Start(day.AddDays(1), zone)).Values.Sum()).ToList();
+        return new TileNumbers(open, PeriodFrom(today.AddDays(-6)), PeriodFrom(today), series);
+    }
+
     private sealed record StatPoint(Guid PartId, string Discipline, DateTimeOffset At, int Open, int New, int Fixed, int Returned);
 
     private static string ProjectOf(string? @object) => string.IsNullOrWhiteSpace(@object) ? ProjectEndpoints.Unparsed : @object.Trim();

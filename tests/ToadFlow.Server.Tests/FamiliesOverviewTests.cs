@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Time.Testing;
 using Shouldly;
 using ToadFlow.Contracts;
@@ -97,6 +98,7 @@ public class FamiliesOverviewTests : ServerTest
         // Полный обход был 35 минут назад, интервал 10
         await DbAsync(db => db.Set<FamilyScan>().Where(s => s.Complete == true)
             .ExecuteUpdateAsync(s => s.SetProperty(x => x.FinishedAt, _time.GetUtcNow().AddMinutes(-35))));
+        Server.Services.GetRequiredService<ToadFlow.Server.Overview.OverviewCache>().Invalidate(); // база правлена в обход событий
 
         var line = FamilyLines(await OverviewAsync()).ShouldHaveSingleItem();
         line.ShouldStartWith("Семейства: библиотека недоступна — последний полный обход");
