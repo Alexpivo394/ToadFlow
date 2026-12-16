@@ -25,6 +25,9 @@ services:
       - work_mem=${POSTGRES_WORK_MEM:-16MB}
       - -c
       - maintenance_work_mem=256MB
+      # Запросы дольше порога пишутся в лог базы (docker compose logs postgres): по ним видно, что тормозит. -1 — не писать.
+      - -c
+      - log_min_duration_statement=${POSTGRES_SLOW_QUERY_MS:-1000}
     environment:
       POSTGRES_DB: toadflow
       POSTGRES_USER: toadflow
