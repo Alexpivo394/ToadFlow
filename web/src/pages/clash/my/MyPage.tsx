@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useVisiblePoll } from '../../../live/useVisiblePoll';
+import { useCallback, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router';
 import { useQueryClient } from '@tanstack/react-query';
 import { Box, Card, Group, Select, SimpleGrid, Stack, Text, Tooltip, UnstyledButton } from '@mantine/core';
@@ -69,14 +70,10 @@ export function MyPage() {
   const [listWidth, resizeList, resetList] = useStoredSize('toadflow.clash.my.list.width', 440, 320, 900);
   const queryClient = useQueryClient();
 
-  // Проектировщик не получает живых обновлений: раз в минуту — свежие счётчики, проверки и список.
-  useEffect(() => {
-    if (isStaff) return;
-    const timer = setInterval(() => {
-      for (const key of ['clash-my', 'clash-checks', 'clash-list']) void queryClient.invalidateQueries({ queryKey: [key] });
-    }, DesignerPollMs);
-    return () => clearInterval(timer);
-  }, [isStaff, queryClient]);
+  // Проектировщик не получает живых обновлений: раз в минуту — свежие счётчики, проверки и список. Только в видимой вкладке.
+  useVisiblePoll(!isStaff, DesignerPollMs, () => {
+    for (const key of ['clash-my', 'clash-checks', 'clash-list']) void queryClient.invalidateQueries({ queryKey: [key] });
+  });
   const [search, setSearch] = useSearchParams();
   const [list, setList] = useListParams({ assignee: 'mine' }, 'my-list');
   const [items, setItems] = useState<ListItem[]>([]);
