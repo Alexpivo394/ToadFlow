@@ -218,6 +218,9 @@ public sealed class ClashServerModule : IServerModule
             entity.Property(e => e.Id).ValueGeneratedNever();
             entity.HasIndex(e => new { e.CollisionId, e.At });
             entity.HasIndex(e => e.RunId).HasFilter("run_id IS NOT NULL");
+            // «Новые с прошлого захода» ищут возвраты после отметки: их единицы среди сотен тысяч записей ленты.
+            entity.HasIndex(e => new { e.At, e.CollisionId }).HasDatabaseName("ix_clash_collision_events_returned")
+                .HasFilter("kind = 'Status' AND to_status = 'Returned'");
             entity.HasOne<ClashCollision>().WithMany().HasForeignKey(e => e.CollisionId).OnDelete(DeleteBehavior.Cascade);
         });
 

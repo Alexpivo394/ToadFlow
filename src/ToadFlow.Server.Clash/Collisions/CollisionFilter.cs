@@ -168,18 +168,24 @@ public sealed record CollisionFilter(
     {
         var pairCounts = await pairs.GroupBy(c => c.DisciplinePair).Select(g => new { g.Key, Count = g.Count() }).ToListAsync(ct);
 
-        var levelSides = levels.Where(c => c.LevelA != null && c.LevelA != "").Select(c => new { c.Id, Value = c.LevelA!, c.Z })
-            .Union(levels.Where(c => c.LevelB != null && c.LevelB != "").Select(c => new { c.Id, Value = c.LevelB!, c.Z }))
-            .Union(levels.Where(c => (c.LevelA == null || c.LevelA == "") && (c.LevelB == null || c.LevelB == ""))
-                .Select(c => new { c.Id, Value = CollisionLevel.None, c.Z }));
-        var levelCounts = await levelSides.GroupBy(s => s.Value).Select(g => new { g.Key, Count = g.Count(), MinZ = g.Min(s => s.Z) }).ToListAsync(ct);
+        // Значения обеих сторон считаются одним проходом: группы по паре (A, B) сворачиваются в памяти, коллизия с одним значением
+        // на обеих сторонах идёт в него один раз. Пар значений — десятки и сотни, а два-три прохода таблицы на фасет заметны.
+        var levelPairs = await levels.GroupBy(c => new { A = c.LevelA ?? "", B = c.LevelB ?? "" })
+            .Select(g => new { g.Key.A, g.Key.B, Count = g.Count(), MinZ = g.Min(c => c.Z) }).ToListAsync(ct);
+        var levelCounts = levelPairs
+            .SelectMany(p => (p.A.Length == 0 && p.B.Length == 0 ? [CollisionLevel.None] : Sides(p.A, p.B).Where(v => v.Length > 0))
+                .Select(v => (Key: v, p.Count, p.MinZ)))
+            .GroupBy(v => v.Key).Select(g => new { g.Key, Count = g.Sum(v => v.Count), MinZ = g.Min(v => v.MinZ) }).ToList();
 
-        var modelSides = models.Select(c => new { c.Id, Value = c.ModelA }).Union(models.Select(c => new { c.Id, Value = c.ModelB }));
-        var modelCounts = await modelSides.GroupBy(s => s.Value).Select(g => new { g.Key, Count = g.Count() }).ToListAsync(ct);
+        var modelPairs = await models.GroupBy(c => new { A = c.ModelA, B = c.ModelB }).Select(g => new { g.Key.A, g.Key.B, Count = g.Count() }).ToListAsync(ct);
+        var modelCounts = modelPairs.SelectMany(p => Sides(p.A, p.B).Select(v => (Key: v, p.Count)))
+            .GroupBy(v => v.Key).Select(g => new { g.Key, Count = g.Sum(v => v.Count) }).ToList();
         var names = await modelNames(modelCounts.Select(m => m.Key).ToList());
 
-        var categorySides = categories.Select(c => new { c.Id, Value = c.CategoryA }).Union(categories.Select(c => new { c.Id, Value = c.CategoryB }));
-        var categoryCounts = await categorySides.GroupBy(s => s.Value).Select(g => new { g.Key, Count = g.Count() }).ToListAsync(ct);
+        var categoryPairs = await categories.GroupBy(c => new { A = c.CategoryA, B = c.CategoryB })
+            .Select(g => new { g.Key.A, g.Key.B, Count = g.Count() }).ToListAsync(ct);
+        var categoryCounts = categoryPairs.SelectMany(p => Sides(p.A, p.B).Select(v => (Key: v, p.Count)))
+            .GroupBy(v => v.Key).Select(g => new { g.Key, Count = g.Sum(v => v.Count) }).ToList();
 
         return new CollisionFacets(
             Ordered(pairCounts.Select(p => (p.Key, p.Count))),
@@ -189,6 +195,9 @@ public sealed record CollisionFilter(
             Ordered(modelCounts.Select(m => (names.GetValueOrDefault(m.Key, m.Key), m.Count))),
             Ordered(categoryCounts.Select(c => (c.Key, c.Count))));
     }
+
+    /// <summary>Значения сторон без повтора: одно и то же на обеих сторонах — одно значение.</summary>
+    private static string[] Sides(string a, string b) => a == b ? [a] : [a, b];
 
     private static IReadOnlyList<ValueCount> Ordered(IEnumerable<(string Value, int Count)> values) =>
         values.GroupBy(v => v.Value).Select(g => new ValueCount(g.Key, g.Sum(v => v.Count)))

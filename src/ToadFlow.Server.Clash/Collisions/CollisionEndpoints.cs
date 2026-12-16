@@ -257,7 +257,7 @@ public static class CollisionEndpoints
         var total = await query.CountAsync(ct);
         var rows = await (await CollisionFilter.SortAsync(query, sort, ct)).Skip((Math.Max(1, page ?? 1) - 1) * size).Take(size).ToListAsync(ct);
         var suggested = await NumbersAsync(db, rows.Select(r => r.SuggestedPredecessorId).OfType<Guid>().ToList(), ct);
-        var latest = await Images.LatestSnapshots.MapAsync(db, null, ct);
+        var latest = await Images.LatestSnapshots.OfAsync(db, rows, ct);
         return Results.Ok(new CollisionPage(total, rows.Select(r => Row(r, names, suggested, latest)).ToList()));
     }
 
@@ -298,7 +298,7 @@ public static class CollisionEndpoints
             .Concat(samples.Select(s => new FeedEntry(s.At, CollisionFeed.DepthKind, null, $"Глубина {s.DepthMm:0} мм", null, null, s.Version, s.DepthMm)))
             .OrderByDescending(e => e.At).ThenBy(e => e.Kind == CollisionFeed.DepthKind ? 1 : 0)
             .ToList();
-        return Results.Ok(new CollisionCard(Row(collision, names, suggested, await Images.LatestSnapshots.MapAsync(db, null, ct)), feed));
+        return Results.Ok(new CollisionCard(Row(collision, names, suggested, await Images.LatestSnapshots.OfAsync(db, [collision], ct)), feed));
     }
 
     private static Task<IResult> StatusAsync(Guid id, CollisionStatusRequest request, ToadFlowDb db, HttpContext http, TimeProvider time,

@@ -120,6 +120,45 @@ public static class MyCollisions
         return query;
     }
 
+    /// <summary>Счётчики сводки «Моих» — по открытым коллизиям моих разделов.</summary>
+    public sealed record Counts(int ToFix, int TakenByOther, int NewSinceVisit, int NewForMe);
+
+    /// <summary>
+    ///     Счётчики сводки одним проходом по открытым коллизиям моих разделов. Те же числа, что дают четыре выборки
+    ///     <see cref="Query" /> (<c>tofix</c>, <c>taken</c>, <c>all</c> + <c>since=visit</c>, <c>all</c> + <c>since=unseen</c>), но таблица
+    ///     читается один раз: сводку перечитывает каждая открытая страница «Моих».
+    /// </summary>
+    public static async Task<Counts> CountsAsync(ToadFlowDb db, string[] disciplines, IEnumerable<ApprovedPart> parts, DateTimeOffset mark, Guid userId,
+        CancellationToken ct)
+    {
+        // Возвраты после отметки — отдельно и списком: их единицы, а подзапрос в каждой строке выборки на рабочей базе оказался
+        // медленнее прежних четырёх подсчётов. Отметки просмотра — соединением: на коллизию у пользователя одна строка.
+        var returned = await db.Set<ClashCollisionEvent>().AsNoTracking()
+            .Where(e => e.Kind == CollisionEventKind.Status && e.ToStatus == CollisionStatus.Returned && e.At > mark)
+            .Select(e => e.CollisionId).Distinct().ToArrayAsync(ct);
+        var open = Query(db, disciplines, parts, new MyFilter(Scope: "all"), mark, userId);
+        var flags =
+            from c in open
+            join s in db.Set<ClashCollisionSeen>().Where(s => s.UserId == userId) on c.Id equals s.CollisionId into seen
+            from s in seen.DefaultIfEmpty()
+            select new
+            {
+                Mine = c.Assignee == CollisionAssignee.Both
+                       || (c.Assignee == CollisionAssignee.SideA && disciplines.Contains(c.DisciplineA))
+                       || (c.Assignee == CollisionAssignee.SideB && disciplines.Contains(c.DisciplineB)),
+                Fresh = c.CreatedAt > mark || returned.Contains(c.Id),
+                Unseen = s == null || s.SeenAt < c.OpenedAt
+            };
+        var counts = await flags.GroupBy(_ => 1).Select(g => new
+        {
+            ToFix = g.Count(f => f.Mine),
+            Taken = g.Count(f => !f.Mine),
+            Fresh = g.Count(f => f.Fresh),
+            Unseen = g.Count(f => f.Unseen)
+        }).SingleOrDefaultAsync(ct);
+        return counts is null ? new Counts(0, 0, 0, 0) : new Counts(counts.ToFix, counts.Taken, counts.Fresh, counts.Unseen);
+    }
+
     /// <summary>Новые для пользователя: открытые, и он не открывал их карточку после того, как они появились или вернулись.</summary>
     public static IQueryable<ClashCollision> Unseen(ToadFlowDb db, IQueryable<ClashCollision> query, Guid userId) =>
         query.Where(c => CollisionEndpoints.Open.Contains(c.Status)

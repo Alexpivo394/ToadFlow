@@ -23,6 +23,11 @@ internal static class LatestSnapshots
     public static async Task<List<EngineRunModel>> ActualAsync(ToadFlowDb db, IReadOnlyList<EngineRunModel> models, CancellationToken ct) =>
         Actual(models, await LoadAsync(db, models.Select(m => m.ModelId).Distinct().ToList(), ct));
 
+    /// <summary>Последние слепки моделей этих коллизий — только их: списку и карточке слепки остальных моделей не нужны.</summary>
+    public static Task<Dictionary<string, Guid>> OfAsync(ToadFlowDb db, IEnumerable<Collisions.ClashCollision> collisions, CancellationToken ct) =>
+        MapAsync(db, collisions.SelectMany(c => new[] { c.ModelA, c.ModelB }).Distinct()
+            .Select(key => Guid.TryParse(key, out var id) ? id : (Guid?)null).OfType<Guid>().ToList(), ct);
+
     internal static List<EngineRunModel> Actual(IReadOnlyList<EngineRunModel> models, IReadOnlyDictionary<Guid, Latest> latest) =>
         models.Select(m => latest.TryGetValue(m.ModelId, out var s) ? m with { SnapshotId = s.Id, GeometryBytes = s.GeometryBytes, ParametersBytes = s.ParametersBytes } : m)
             .ToList();

@@ -673,6 +673,10 @@ namespace ToadFlow.Server.Data.Migrations
                         .HasDatabaseName("ix_clash_collision_events_run_id")
                         .HasFilter("run_id IS NOT NULL");
 
+                    b.HasIndex("At", "CollisionId")
+                        .HasDatabaseName("ix_clash_collision_events_returned")
+                        .HasFilter("kind = 'Status' AND to_status = 'Returned'");
+
                     b.HasIndex("CollisionId", "At")
                         .HasDatabaseName("ix_clash_collision_events_collision_id_at");
 
@@ -1485,6 +1489,9 @@ namespace ToadFlow.Server.Data.Migrations
 
                     b.HasIndex("RunId")
                         .HasDatabaseName("ix_jobs_run_id");
+
+                    b.HasIndex("Status", "FinishedAt")
+                        .HasDatabaseName("ix_jobs_status_finished_at");
 
                     b.HasIndex("Status", "RevitYear", "Priority", "CreatedAt")
                         .HasDatabaseName("ix_jobs_status_revit_year_priority_created_at");

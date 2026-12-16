@@ -92,6 +92,8 @@ public sealed class ToadFlowDb(DbContextOptions<ToadFlowDb> options, IEnumerable
             job.Property(j => j.ResultJson).HasColumnType("jsonb");
             job.HasIndex(j => new { j.Status, j.RevitYear, j.Priority, j.CreatedAt });
             job.HasIndex(j => j.RunId);
+            // «Требует внимания» и сводки считают законченное за сутки: без индекса — проход всей таблицы на каждый «Обзор».
+            job.HasIndex(j => new { j.Status, j.FinishedAt });
             job.HasOne<Run>().WithMany().HasForeignKey(j => j.RunId).OnDelete(DeleteBehavior.Cascade);
         });
 

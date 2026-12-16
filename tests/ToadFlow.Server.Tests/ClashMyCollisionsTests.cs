@@ -121,6 +121,30 @@ public class ClashMyCollisionsTests : ServerTest
         summary.Disciplines.ShouldBe(["ОВК"]);
     }
 
+    /// <summary>Сводка считается одним проходом — числа те же, что у списков с теми же условиями.</summary>
+    [Test]
+    public async Task Summary_MatchesListTotals()
+    {
+        var (admin, agent, partId, engine) = await SetupAsync();
+        await using var _ = agent;
+        await RunAsync(admin, engine, partId,
+            [Hit(1, disciplineA: "КР", disciplineB: "ОВК"), Hit(2, disciplineA: "КР", disciplineB: "ОВК"), Hit(3, disciplineA: "КР", disciplineB: "ОВК")],
+            approve: true);
+        var (ovk, kr) = (await DesignerAsync("ОВК"), await DesignerAsync("КР"));
+        var rows = await MyAsync(ovk);
+        (await kr.PostAsync($"/api/clash/collisions/{rows.Single(r => r.Collision.Number == 2).Collision.Id}/take", null)).EnsureSuccessStatusCode();
+        (await ovk.PostAsync($"/api/clash/collisions/{rows.Single(r => r.Collision.Number == 1).Collision.Id}/seen", null)).EnsureSuccessStatusCode();
+
+        var summary = await ovk.GetJsonAsync<MySummary>("/api/clash/my/summary");
+
+        (summary.ToFix, summary.TakenByOther, summary.NewSinceVisit, summary.NewForMe).ShouldBe((2, 1, 3, 2));
+        (summary.ToFix, summary.TakenByOther, summary.NewSinceVisit, summary.NewForMe).ShouldBe((
+            (await MyAsync(ovk)).Length,
+            (await MyAsync(ovk, "?scope=taken")).Length,
+            (await MyAsync(ovk, "?scope=all&since=visit")).Length,
+            (await MyAsync(ovk, "?scope=all&since=unseen")).Length));
+    }
+
     [Test]
     public async Task My_NoDisciplines_EmptyWithHint()
     {

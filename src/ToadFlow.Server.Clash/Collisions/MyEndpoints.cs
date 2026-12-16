@@ -60,7 +60,7 @@ public static class MyEndpoints
 
         var names = await ModelNamesAsync(db, rows, ct);
         var suggested = await CollisionEndpoints.NumbersAsync(db, rows.Select(r => r.SuggestedPredecessorId).OfType<Guid>().ToList(), ct);
-        var latest = await Images.LatestSnapshots.MapAsync(db, null, ct);
+        var latest = await Images.LatestSnapshots.OfAsync(db, rows, ct);
         var taken = await TakenAsync(db, rows.Select(r => r.Id).ToList(), ct);
         var unseen = await MyCollisions.UnseenAsync(db, rows.Select(r => r.Id).ToList(), http.User.UserId(), ct);
         var byId = parts.ToDictionary(p => p.Id);
@@ -117,11 +117,8 @@ public static class MyEndpoints
         var parts = await MyCollisions.PartsAsync(db, ct);
         var mark = MyCollisions.Mark(state, time.GetUtcNow());
 
-        var toFix = await MyCollisions.Query(db, disciplines, parts, new MyFilter(), mark, user).CountAsync(ct);
-        var takenByOther = await MyCollisions.Query(db, disciplines, parts, new MyFilter(Scope: "taken"), mark, user).CountAsync(ct);
-        var fresh = await MyCollisions.Query(db, disciplines, parts, new MyFilter(Scope: "all", Since: "visit"), mark, user).CountAsync(ct);
-        var newForMe = await MyCollisions.Query(db, disciplines, parts, new MyFilter(Scope: "all", Since: "unseen"), mark, user).CountAsync(ct);
-        return Results.Ok(new MySummary(disciplines, toFix, takenByOther, fresh, state?.PreviousSeenAt, newForMe));
+        var counts = await MyCollisions.CountsAsync(db, disciplines, parts, mark, user, ct);
+        return Results.Ok(new MySummary(disciplines, counts.ToFix, counts.TakenByOther, counts.NewSinceVisit, state?.PreviousSeenAt, counts.NewForMe));
     }
 
     /// <summary>Отметка захода: сдвигается, если с прошлой прошло больше 30 минут. Одним запросом — два открытых окна не спорят.</summary>
