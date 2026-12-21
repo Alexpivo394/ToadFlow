@@ -3,6 +3,7 @@ import type { DemoDb, DemoUser } from './db/types';
 import { registerCore } from './handlers/core';
 import { registerExport } from './handlers/export';
 import { registerFarm } from './handlers/farm';
+import { registerLoi } from './handlers/loi';
 import { registerOverview } from './handlers/overview';
 import { Bus } from './live/bus';
 import { seed } from './seed';
@@ -23,7 +24,7 @@ let current: Runtime | null = null;
 const sharedBus = new Bus(() => current?.db.currentUserId ?? '');
 
 /** Регистраторы модулей: каждый вешает свои маршруты и шаги симуляции. */
-const modules: ((rt: Runtime) => void)[] = [registerCore, registerFarm, registerExport, registerOverview];
+const modules: ((rt: Runtime) => void)[] = [registerCore, registerFarm, registerExport, registerOverview, registerLoi];
 
 function create(): Runtime {
   // Часы демо идут по-настоящему, но данные отсчитываются от момента запуска.

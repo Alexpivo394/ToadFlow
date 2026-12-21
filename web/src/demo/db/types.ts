@@ -182,6 +182,7 @@ export interface DemoDb {
   overview: import('../handlers/overview').OverviewSource[];
   /** Что сделать, когда задание кончилось: итог LOI, слепок для коллизий и т. п. */
   onJobFinished: ((db: DemoDb, job: DemoJob) => void)[];
+  loi: import('../seed/loi').DemoLoi;
   /** Счётчик для числовых идентификаторов. */
   seq: Record<string, number>;
   /** Модели, которые знает сервис (/api/naming/models): заполняет модуль выгрузки. */

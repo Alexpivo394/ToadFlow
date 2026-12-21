@@ -1,6 +1,7 @@
 import { createRng } from '../db/rng';
 import type { DemoDb } from '../db/types';
 import { seedExport } from './export';
+import { seedLoi } from './loi';
 import { seedNotifications } from './notifications';
 import { orgNaming, organization, seedOrg } from './org';
 
@@ -46,12 +47,14 @@ export function seed(now: Date, seedValue = demoSeed): DemoDb {
     muted: new Map(),
     overview: [],
     onJobFinished: [],
+    loi: { profiles: [], catalogs: [], checks: [], analytics: { enabled: true, retentionYears: 0 }, overrides: [] },
     seq: {},
     emit: () => {},
     notifyHub: () => {},
   };
   seedOrg(db, rng.fork('org'));
   seedExport(db, rng.fork('export'));
+  seedLoi(db, rng.fork('loi'));
   seedNotifications(db, rng.fork('notifications'));
   return db;
 }
