@@ -1,5 +1,6 @@
 import { createRng } from '../db/rng';
 import type { DemoDb } from '../db/types';
+import { seedExport } from './export';
 import { orgNaming, organization, seedOrg } from './org';
 
 export const demoSeed = 20261221;
@@ -30,10 +31,20 @@ export function seed(now: Date, seedValue = demoSeed): DemoDb {
     events: [],
     serverStartedAt: new Date(clock - 6 * 86_400_000 - 3_600_000 * 5).toISOString(),
     search: [],
+    models: [],
+    sources: [],
+    agents: [],
+    presets: [],
+    schedules: [],
+    runs: [],
+    jobs: [],
+    jobLogs: new Map(),
+    resultFor: {},
     seq: {},
     emit: () => {},
     notifyHub: () => {},
   };
   seedOrg(db, rng.fork('org'));
+  seedExport(db, rng.fork('export'));
   return db;
 }

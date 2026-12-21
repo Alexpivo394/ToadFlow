@@ -73,6 +73,7 @@ export function orgNaming(): NamingConfig {
       { field: 'part', tokens: 'ПРК', value: 'паркинг' },
       { field: 'part', tokens: 'СТЛ', value: 'стилобат' },
       { field: 'part', tokens: 'АБК', value: 'АБК' },
+      { field: 'part', tokens: 'СКЛ', value: 'склад' },
       { field: 'ignore', tokens: 'СПИ', value: '' },
     ],
   };

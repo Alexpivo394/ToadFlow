@@ -12,6 +12,7 @@ import type { AuthState } from '../auth/AuthContext';
 import { allSpaces } from '../spaces/registry';
 import { visiblePages } from '../spaces/useSpaces';
 import { theme } from '../theme';
+import { extraPages } from './coverage-pages';
 import { pendingRoutes } from './pending';
 import { getRuntime, resetRuntime, setRole, type Runtime } from './runtime';
 import { installFakeFetch } from './server/fetch';
@@ -40,8 +41,6 @@ function authOf(rt: Runtime, role: UserRole): AuthState {
   };
 }
 
-/** Страницы с параметрами — первые сущности из данных демо; модули дописывают свои. */
-export const extraPages: ((rt: Runtime, role: UserRole) => string[])[] = [];
 
 function pagesFor(rt: Runtime, role: UserRole): string[] {
   const auth = authOf(rt, role);
