@@ -55,10 +55,10 @@ beforeAll(() => {
   resetRuntime();
   setToken('demo');
   restore = installFakeFetch({
-    handle: async (request) => {
+    handle: async (request, rawBody) => {
       inflight++;
       try {
-        return await getRuntime().router.handle(request);
+        return await getRuntime().router.handle(request, rawBody);
       } finally {
         inflight--;
       }

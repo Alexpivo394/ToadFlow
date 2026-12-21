@@ -61,7 +61,8 @@ export class DemoRouter<U extends RouterUser = RouterUser> {
     this.routes.sort((a, b) => a.params - b.params);
   }
 
-  async handle(request: Request): Promise<Response> {
+  /** <c>rawBody</c> — тело как его передала страница (FormData): разбор multipart из Request в тестовом окружении ненадёжен. */
+  async handle(request: Request, rawBody?: unknown): Promise<Response> {
     const url = new URL(request.url, 'http://demo.local');
     const method = request.method.toUpperCase() as Method;
     const parts = url.pathname.split('/').filter(Boolean).map(decodeURIComponent);
@@ -95,7 +96,7 @@ export class DemoRouter<U extends RouterUser = RouterUser> {
         if (need !== 'Member' && rank[user.role] < rank[need]) return error(403, 'Недостаточно прав');
       }
       try {
-        return await route.handler({ params, query: url.searchParams, body: await readBody(request), user: user as U, request });
+        return await route.handler({ params, query: url.searchParams, body: rawBody !== undefined ? rawBody : await readBody(request), user: user as U, request });
       } catch (e) {
         // Ошибка в обработчике демо — как 500 сервера, с текстом: видно в интерфейсе и в тестах.
         console.error('[demo]', method, url.pathname, e);

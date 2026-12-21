@@ -12,6 +12,7 @@ import { registerClashReports } from './handlers/clash/reports';
 import { registerClashViewer } from './handlers/clash/viewer';
 import { clashRunsStep } from './handlers/clash/runs';
 import { registerFamiliesCatalog } from './handlers/families/catalog';
+import { registerFamiliesRequests } from './handlers/families/requests';
 import { registerLoi } from './handlers/loi';
 import { registerOverview } from './handlers/overview';
 import { Bus } from './live/bus';
@@ -33,7 +34,7 @@ let current: Runtime | null = null;
 const sharedBus = new Bus(() => current?.db.currentUserId ?? '');
 
 /** Регистраторы модулей: каждый вешает свои маршруты и шаги симуляции. */
-const modules: ((rt: Runtime) => void)[] = [registerCore, registerFarm, registerExport, registerOverview, registerLoi, registerClashCollisions, registerClashMy, registerClashMisc, registerClashParts, registerClashReports, registerClashViewer, registerClashPipeline, registerFamiliesCatalog];
+const modules: ((rt: Runtime) => void)[] = [registerCore, registerFarm, registerExport, registerOverview, registerLoi, registerClashCollisions, registerClashMy, registerClashMisc, registerClashParts, registerClashReports, registerClashViewer, registerClashPipeline, registerFamiliesCatalog, registerFamiliesRequests];
 
 function create(): Runtime {
   // Часы демо идут по-настоящему, но данные отсчитываются от момента запуска.

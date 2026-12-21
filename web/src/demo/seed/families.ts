@@ -9,6 +9,8 @@ import type {
 import type { Rng } from '../db/rng';
 import { DAY_MS, iso } from '../db/time';
 import type { DemoDb } from '../db/types';
+import type { RequestState } from '../../pages/families/api';
+import type { DemoRequest } from '../handlers/families/requests';
 
 // Библиотека семейств: ~220 семейств по папкам, версии и проверка, итерации, случаи, промахи поиска, заявки (задача 16).
 
@@ -53,7 +55,7 @@ export interface DemoFamilies {
   lastScanAt: string;
   requests: import('../handlers/families/requests').DemoRequest[];
   directions: import('../../pages/families/api').Direction[];
-  files: Map<string, { blob: Blob; fileName: string; contentType: string }>;
+  files: Map<string, { bytes: ArrayBuffer; size: number; fileName: string; contentType: string }>;
 }
 
 /** Папки библиотеки: категория Revit, размещение, заготовки имён и параметров. */
@@ -206,4 +208,71 @@ export function seedFamilies(db: DemoDb, rng: Rng): void {
   const designers = db.users.filter((u) => u.role === 'Designer');
   for (const [query, count] of [['лифт', 7], ['пандус', 4], ['табличка эвакуационная', 3], ['кондиционер настенный', 5], ['решётка ливневая', 2]] as const)
     fam.misses.push({ query, userIds: designers.slice(0, Math.min(count, 4)).map((u) => u.id), count, lastAt: iso(now - rng.int(0, 10) * DAY_MS), requestId: null });
+  seedRequests(db, rng);
+}
+
+/** Направления заявок и три десятка заявок в разных состояниях, с перепиской. */
+function seedRequests(db: DemoDb, rng: Rng): void {
+  const now = db.now().getTime();
+  const fam = db.families;
+  const coordinators = db.users.filter((u) => u.role === 'Operator');
+  fam.directions = [
+    { id: rng.uuid(), name: 'Архитектура', sections: ['Окна', 'Двери', 'Мебель', 'Аннотации'], disciplines: ['АР'], coordinators: [{ id: coordinators[0].id, name: coordinators[0].displayName }], hint: 'Окна, двери, мебель, марки' },
+    { id: rng.uuid(), name: 'Инженерные системы', sections: ['Оборудование ОВ', 'Сантехника', 'Арматура трубопроводов'], disciplines: ['ОВ', 'ВК'], coordinators: [{ id: coordinators[0].id, name: coordinators[0].displayName }, { id: coordinators[1].id, name: coordinators[1].displayName }], hint: 'Оборудование ОВ и ВК' },
+    { id: rng.uuid(), name: 'Электрика', sections: ['Электрика'], disciplines: ['ЭО', 'СС'], coordinators: [], hint: 'Светильники, щиты, розетки' },
+  ];
+  const designers = db.users.filter((u) => u.role === 'Designer');
+  const titles: [string, string][] = [
+    ['Решётка ливневая 500×500', 'Сантехника'], ['Фанкойл канальный 2 трубы', 'Оборудование ОВ'], ['Дверь откатная автоматическая', 'Двери'], ['Окно с фрамугой', 'Окна'],
+    ['Светильник подвесной трековый', 'Электрика'], ['Кран Маевского', 'Арматура трубопроводов'], ['Табличка эвакуационная', 'Аннотации'], ['Стол лабораторный', 'Мебель'],
+    ['Конвектор напольный', 'Оборудование ОВ'], ['Дверь противопожарная двупольная EI90', 'Двери'], ['Унитаз для маломобильных', 'Сантехника'], ['Щит этажный', 'Электрика'],
+    ['Клапан дымоудаления', 'Оборудование ОВ'], ['Поручень для МГН', 'Мебель'], ['Окно противопожарное EI30', 'Окна'], ['Насос циркуляционный', 'Оборудование ОВ'],
+  ];
+  const states: RequestState[] = ['New', 'New', 'InWork', 'InWork', 'NeedInfo', 'Review', 'Done', 'Done', 'Exists', 'Rejected'];
+  let number = 0;
+  for (let i = 0; i < 30; i++) {
+    const [title, section] = titles[i % titles.length];
+    const author = i < 3 ? db.users.find((u) => u.id === db.demoUsers.Designer)! : rng.pick(designers);
+    const state = i < 2 ? 'New' : rng.pick(states);
+    const created = now - rng.int(1, 60) * DAY_MS;
+    const direction = fam.directions.find((d) => d.sections.includes(section)) ?? null;
+    const assignee = state === 'New' ? null : direction?.coordinators[0]?.id ?? coordinators[0].id;
+    const card = state === 'Review' || state === 'Done' || state === 'Exists' ? rng.pick(fam.cards.filter((c) => c.section === section && c.state === 'Approved')) ?? null : null;
+    const at = (h: number) => iso(created + h * 3_600_000);
+    const messages: DemoRequest['messages'] = [{ id: rng.uuid(), authorId: author.id, text: `${author.displayName} создал(а) заявку`, isEvent: true, at: at(0), fileIds: [] }];
+    if (assignee) messages.push({ id: rng.uuid(), authorId: assignee, text: 'взял в работу', isEvent: true, at: at(5), fileIds: [] });
+    if (state === 'NeedInfo') messages.push({ id: rng.uuid(), authorId: assignee, text: 'Уточните, пожалуйста, производителя и типоразмеры', isEvent: false, at: at(20), fileIds: [] });
+    if (card) messages.push({ id: rng.uuid(), authorId: assignee, text: `готово: «${card.name}» — на приёмке у автора`, isEvent: true, at: at(48), fileIds: [] });
+    const closed = state === 'Done' || state === 'Exists' || state === 'Rejected' ? at(72) : null;
+    fam.requests.push({
+      id: rng.uuid(),
+      number: ++number,
+      title: i >= titles.length ? `${title} (вариант 2)` : title,
+      text: `Нужно семейство «${title}» для проекта. Желательно с параметрами ADSK.`,
+      reason: state === 'Rejected' ? 'Есть в библиотеке под другим именем' : null,
+      section,
+      urgency: rng.chance(0.2) ? 'Urgent' : 'Normal',
+      project: rng.pick(['ЖК Северный', 'Школа №12', 'БЦ Сфера', 'Поликлиника на Озёрной', 'Логистический центр Восток']),
+      state,
+      authorId: author.id,
+      assigneeId: assignee,
+      cardId: card?.id ?? null,
+      kind: 'New',
+      directionId: direction?.id ?? null,
+      neededBy: rng.chance(0.4) ? iso(created + rng.int(5, 30) * DAY_MS) : null,
+      promisedBy: null,
+      blocksIssue: rng.chance(0.1),
+      revitYear: rng.pick([2022, 2023, 2024]),
+      targetCardId: null,
+      resolution: state === 'Exists' ? 'Existed' : card ? 'Made' : null,
+      reviewSince: state === 'Review' ? at(48) : null,
+      createdAt: iso(created),
+      updatedAt: messages.at(-1)!.at,
+      closedAt: closed,
+      members: [{ userId: author.id, joinedAt: iso(created) }, ...designers.filter(() => rng.chance(0.08)).map((u) => ({ userId: u.id, joinedAt: at(30) }))],
+      messages,
+      files: [],
+      seenAt: { [author.id]: messages.at(-1)!.at },
+    });
+  }
 }

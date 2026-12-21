@@ -1,6 +1,6 @@
 /** Что умеет отвечать на запросы: маршрутизатор демо или прокладка к текущему. */
 export interface RequestHandler {
-  handle(request: Request): Promise<Response>;
+  handle(request: Request, rawBody?: unknown): Promise<Response>;
 }
 
 /**
@@ -12,7 +12,7 @@ export function installFakeFetch(router: RequestHandler): () => void {
   const fake: typeof fetch = async (input, init) => {
     const request = input instanceof Request ? new Request(input, init) : new Request(absolute(String(input)), init);
     const url = new URL(request.url);
-    if (url.origin === origin() && url.pathname.startsWith('/api/')) return router.handle(request);
+    if (url.origin === origin() && url.pathname.startsWith('/api/')) return router.handle(request, init?.body instanceof FormData ? init.body : undefined);
     return original(input, init);
   };
   globalThis.fetch = fake;

@@ -7,7 +7,7 @@ import { getRuntime, resetRuntime, setRole } from './runtime';
 import { installFakeFetch } from './server/fetch';
 
 // Демо: вместо сервера — фальшивый сервер в этой вкладке; маршрутизатор берётся у текущего runtime (сброс меняет его).
-installFakeFetch({ handle: (request) => getRuntime().router.handle(request) });
+installFakeFetch({ handle: (request, rawBody) => getRuntime().router.handle(request, rawBody) });
 getRuntime().sim.start();
 // Демо стартует уже вошедшим: токен в сессии вкладки, «Оставаться в системе» не нужно.
 setToken('demo');
