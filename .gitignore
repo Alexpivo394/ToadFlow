@@ -22,3 +22,6 @@ dist/
 .env.*
 !.env.example
 dist-demo/
+web/demo-media/
+web/test-results/
+web/playwright-report/

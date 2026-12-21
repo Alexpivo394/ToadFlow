@@ -12,7 +12,9 @@
     "build:demo": "tsc -b && vite build --mode demo && node scripts/demo-index.mjs",
     "dev:demo": "vite --mode demo",
     "preview:demo": "vite preview --mode demo",
-    "check:no-demo": "node scripts/check-no-demo.mjs"
+    "check:no-demo": "node scripts/check-no-demo.mjs",
+    "e2e:demo": "playwright test",
+    "demo:record": "node scripts/demo-record.mjs"
   },
   "dependencies": {
     "@mantine/charts": "9.7.3",
@@ -32,6 +34,7 @@
     "three": "0.186.1"
   },
   "devDependencies": {
+    "@playwright/test": "1.66.1",
     "@testing-library/react": "16.3.3",
     "@types/react": "19.3.0",
     "@types/react-dom": "19.3.0",
