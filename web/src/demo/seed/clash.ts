@@ -370,6 +370,7 @@ export function seedClash(db: DemoDb, rng: Rng): void {
     c.status = 'Unchecked';
     c.foundNow = false;
     c.scenario = i === 0 ? 'stays' : 'gone';
+    c.assignee = 'SideB';
     c.feed.push({ at: lastRun.finishedAt!, kind: 'Status', userName: null, text: 'Модель не выгрузилась — коллизия не проверена', fromStatus: 'Active', toStatus: 'Unchecked', version: lastRun.version, depthMm: null });
     if (i === 0) {
       c.assignee = 'SideB';

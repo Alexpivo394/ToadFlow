@@ -203,7 +203,8 @@ export function retryJobs(db: DemoDb, user: DemoUser, source: DemoRun, name: str
         requiresNwc: j.requiresNwc,
         requiresRvt: j.requiresRvt,
         maxAttempts: j.maxAttempts,
-        priority: j.priority,
+        // В демо повтор, запущенный человеком, идёт вне очереди: посетитель видит итог за минуту, а не после ночного хвоста.
+        priority: j.priority + 5,
         outcome: model.scenario ? 'Succeeded' : again.outcome,
         outcomeNote: model.scenario ? null : again.note,
       }),
