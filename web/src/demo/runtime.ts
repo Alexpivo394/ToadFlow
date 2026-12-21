@@ -8,6 +8,7 @@ import { Bus } from './live/bus';
 import { seed } from './seed';
 import { DemoRouter } from './server/router';
 import { Sim } from './sim/engine';
+import { farmStep } from './sim/farm';
 
 export interface Runtime {
   db: DemoDb;
@@ -33,6 +34,7 @@ function create(): Runtime {
   db.notifyHub = (userId) => bus.notify(userId);
   const router = new DemoRouter<DemoUser>(() => db.users.find((u) => u.id === db.currentUserId && !u.isDisabled) ?? null);
   const rt: Runtime = { db, router, bus, sim: new Sim(db) };
+  rt.sim.steps.push(farmStep);
   for (const register of modules) register(rt);
   return rt;
 }

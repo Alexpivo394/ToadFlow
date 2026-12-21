@@ -9,7 +9,7 @@
     "preview": "vite preview",
     "test": "vitest run",
     "lint": "eslint .",
-    "build:demo": "tsc -b && vite build --mode demo",
+    "build:demo": "tsc -b && vite build --mode demo && node scripts/demo-index.mjs",
     "dev:demo": "vite --mode demo",
     "preview:demo": "vite preview --mode demo",
     "check:no-demo": "node scripts/check-no-demo.mjs"

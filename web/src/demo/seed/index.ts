@@ -45,6 +45,7 @@ export function seed(now: Date, seedValue = demoSeed): DemoDb {
     notifications: [],
     muted: new Map(),
     overview: [],
+    onJobFinished: [],
     seq: {},
     emit: () => {},
     notifyHub: () => {},

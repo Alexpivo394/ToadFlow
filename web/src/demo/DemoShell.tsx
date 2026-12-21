@@ -5,6 +5,8 @@ import type { UserRole } from '../api/types';
 
 export const demoBanner = 'Интерактивный пример · демонстрационные данные';
 
+const barHeight = 42;
+
 const roles: { value: UserRole; label: string }[] = [
   { value: 'Admin', label: 'Администратор' },
   { value: 'Operator', label: 'Координатор' },
@@ -30,9 +32,10 @@ export function DemoShell({ role, onRole, onReset, installUrl, children }: DemoS
         component="header"
         px="md"
         py={6}
-        style={{ position: 'sticky', top: 0, zIndex: 300, background: 'var(--mantine-color-green-9)', color: 'white' }}
+        h={barHeight}
+        style={{ display: 'flex', alignItems: 'center', background: 'var(--mantine-color-green-9)', color: 'white', overflow: 'hidden' }}
       >
-        <Group justify="space-between" gap="xs" wrap="wrap">
+        <Group justify="space-between" gap="xs" wrap="nowrap" w="100%">
           <Text size="sm" fw={600}>
             {demoBanner}
           </Text>
@@ -56,7 +59,10 @@ export function DemoShell({ role, onRole, onReset, installUrl, children }: DemoS
           </Group>
         </Group>
       </Box>
-      <div key={`${role}:${generation}`}>{children()}</div>
+      {/* transform делает обёртку началом координат для fixed-элементов приложения: боковая полоса и шапка встают под плашку. */}
+      <div key={`${role}:${generation}`} style={{ position: 'relative', transform: 'translateZ(0)', height: `calc(100dvh - ${barHeight}px)`, overflow: 'auto' }}>
+        {children()}
+      </div>
     </>
   );
 }

@@ -4,7 +4,8 @@ import type { DemoDb } from '../db/types';
 export class Sim {
   private timer: ReturnType<typeof setInterval> | null = null;
   /** Шаги тика: агенты, задания, расписания, конвейер коллизий. */
-  readonly steps: ((db: DemoDb) => void)[] = [];
+  readonly steps: ((db: DemoDb, tick: number) => void)[] = [];
+  private count = 0;
 
   constructor(private readonly db: DemoDb) {}
 
@@ -23,6 +24,7 @@ export class Sim {
   }
 
   tick(): void {
-    for (const step of this.steps) step(this.db);
+    this.count++;
+    for (const step of this.steps) step(this.db, this.count);
   }
 }

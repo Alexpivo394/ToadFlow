@@ -130,7 +130,7 @@ export function Empty({ children }: { children: ReactNode }) {
 export function Brand({ size = 28, children }: { size?: number; children: ReactNode }) {
   return (
     <Group gap={8} wrap="nowrap">
-      <img src="/logo.png" alt="" width={size} height={size} />
+      <img src={`${import.meta.env.BASE_URL}logo.png`} alt="" width={size} height={size} />
       {children}
     </Group>
   );

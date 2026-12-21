@@ -317,6 +317,8 @@ function addRun(db: DemoDb, rng: Rng, schedule: DemoSchedule, at: number, live: 
           startedAt: running ? iso(db.now().getTime() - rng.int(30, 110) * 1000) : null,
           finishedAt: null,
           progress: running ? rng.next() * 0.6 : 0,
+          // Хвост ночи в демо дорабатывается за минуты, а не часы.
+          plannedSeconds: Math.round(Math.min(seconds, 140) / 2.5),
         });
         if (job.outcome === 'Failed' && model.scenario) job.outcome = 'Succeeded';
       }

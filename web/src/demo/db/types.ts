@@ -180,6 +180,8 @@ export interface DemoDb {
   muted: Map<string, string[]>;
   /** Модули на «Обзоре» и в «Для вас». */
   overview: import('../handlers/overview').OverviewSource[];
+  /** Что сделать, когда задание кончилось: итог LOI, слепок для коллизий и т. п. */
+  onJobFinished: ((db: DemoDb, job: DemoJob) => void)[];
   /** Счётчик для числовых идентификаторов. */
   seq: Record<string, number>;
   /** Модели, которые знает сервис (/api/naming/models): заполняет модуль выгрузки. */
