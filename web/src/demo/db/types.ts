@@ -184,6 +184,8 @@ export interface DemoDb {
   onJobFinished: ((db: DemoDb, job: DemoJob) => void)[];
   loi: import('../seed/loi').DemoLoi;
   clash: import('../seed/clash').DemoClash;
+  /** Прогон нашёл новые коллизии: уведомления проектировщикам. */
+  onCollisionsFound: ((db: DemoDb, found: import('../seed/clash').DemoCollision[]) => void)[];
   /** Счётчик для числовых идентификаторов. */
   seq: Record<string, number>;
   /** Модели, которые знает сервис (/api/naming/models): заполняет модуль выгрузки. */

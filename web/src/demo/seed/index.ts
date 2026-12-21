@@ -48,6 +48,7 @@ export function seed(now: Date, seedValue = demoSeed): DemoDb {
     muted: new Map(),
     overview: [],
     onJobFinished: [],
+    onCollisionsFound: [],
     loi: { profiles: [], catalogs: [], checks: [], analytics: { enabled: true, retentionYears: 0 }, overrides: [] },
     clash: { parts: [], runs: [], collisions: [], templates: [], mySeenAt: new Map(), settings: { keepSnapshots: 3, staleDays: 14, overview: { stuckDays: 14 } } },
     seq: {},

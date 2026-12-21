@@ -16,4 +16,5 @@ export const extraPages: ((rt: Runtime, role: UserRole) => string[])[] = [
     if (role !== 'Viewer') pages.push(`/export/schedules/${of('export').id}`, `/export/history/runs/${runOf('export').id}`, '/export/history/models');
     return pages;
   },
+  ({ db }) => [`/clash/checks/${db.clash.parts[0].id}`],
 ];
