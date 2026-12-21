@@ -16,6 +16,6 @@ export const extraPages: ((rt: Runtime, role: UserRole) => string[])[] = [
     if (role !== 'Viewer') pages.push(`/export/schedules/${of('export').id}`, `/export/history/runs/${runOf('export').id}`, '/export/history/models');
     return pages;
   },
-  ({ db }) => [`/clash/checks/${db.clash.parts[0].id}`],
+  ({ db }) => [`/clash/checks/${db.clash.parts[0].id}`, `/clash/reports/${db.clash.runs.filter((r) => r.partId === db.clash.parts[0].id).at(-1)!.id}`],
   ({ db }, role) => (role === 'Admin' || role === 'Operator' ? [`/clash/setup/parts/${db.clash.parts[0].id}`, `/clash/parts/${db.clash.parts[0].id}`] : []),
 ];
