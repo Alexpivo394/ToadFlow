@@ -15,6 +15,9 @@ export interface Runtime {
 
 let current: Runtime | null = null;
 
+/** Шина одна на всё время жизни вкладки: подписки страниц переживают сброс демо. */
+const sharedBus = new Bus(() => current?.db.currentUserId ?? '');
+
 /** Регистраторы модулей: каждый вешает свои маршруты и шаги симуляции. */
 const modules: ((rt: Runtime) => void)[] = [registerCore];
 
@@ -22,7 +25,7 @@ function create(): Runtime {
   // Часы демо идут по-настоящему, но данные отсчитываются от момента запуска.
   const db = seed(new Date());
   db.now = () => new Date();
-  const bus = new Bus(() => db.currentUserId);
+  const bus = sharedBus;
   db.emit = (entity, id) => bus.changed(entity, id);
   db.notifyHub = (userId) => bus.notify(userId);
   const router = new DemoRouter<DemoUser>(() => db.users.find((u) => u.id === db.currentUserId && !u.isDisabled) ?? null);

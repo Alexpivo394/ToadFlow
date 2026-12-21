@@ -1,5 +1,6 @@
-// Прослойка вместо @microsoft/signalr в демо-сборке (алиас в vite.config.ts): хабов нет, события идут из симуляции.
-// Пока — заглушка с тем же экспортом; наполняется шиной событий.
+// Прослойка вместо @microsoft/signalr в демо-сборке (алиас в vite.config.ts): хабов нет, события идут из шины симуляции.
+import { getRuntime } from '../runtime';
+import type { HubName } from './bus';
 
 export enum LogLevel {
   Trace = 0,
@@ -11,21 +12,34 @@ export enum LogLevel {
   None = 6,
 }
 
-type Listener = (...args: never[]) => void;
+type Handler = (...args: never[]) => void;
 
 export class HubConnection {
+  private readonly handlers = new Map<string, Handler[]>();
+  private unsubscribe: (() => void) | null = null;
+
   constructor(readonly url: string) {}
-  on(method: string, handler: Listener): void {
-    void method;
-    void handler;
+
+  on(method: string, handler: Handler): void {
+    this.handlers.set(method, [...(this.handlers.get(method) ?? []), handler]);
   }
+
+  /** Переподключений в демо не бывает: связь не рвётся. */
   onreconnected(handler: () => void): void {
     void handler;
   }
+
   start(): Promise<void> {
+    if (!this.unsubscribe)
+      this.unsubscribe = getRuntime().bus.subscribe(this.url as HubName, (method, ...args) => {
+        for (const h of this.handlers.get(method) ?? []) (h as (...a: unknown[]) => void)(...args);
+      });
     return Promise.resolve();
   }
+
   stop(): Promise<void> {
+    this.unsubscribe?.();
+    this.unsubscribe = null;
     return Promise.resolve();
   }
 }
