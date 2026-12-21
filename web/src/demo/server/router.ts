@@ -73,8 +73,15 @@ export class DemoRouter<U extends RouterUser = RouterUser> {
       let ok = true;
       for (let i = 0; i < parts.length; i++) {
         const seg = route.segments[i];
-        if (seg.startsWith(':')) params[seg.slice(1)] = parts[i];
-        else if (seg !== parts[i]) {
+        if (seg.startsWith(':')) {
+          // «:id:guid» — как ограничение маршрута {id:guid} у сервера: подходит только GUID.
+          const [name, constraint] = seg.slice(1).split(':');
+          if (constraint === 'guid' && !/^[0-9a-f]{8}-?[0-9a-f]{4}-?[0-9a-f]{4}-?[0-9a-f]{4}-?[0-9a-f]{12}$/i.test(parts[i])) {
+            ok = false;
+            break;
+          }
+          params[name] = parts[i];
+        } else if (seg !== parts[i]) {
           ok = false;
           break;
         }

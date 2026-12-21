@@ -2,6 +2,7 @@ import { createRng } from '../db/rng';
 import type { DemoDb } from '../db/types';
 import { seedClash } from './clash';
 import { seedExport } from './export';
+import { seedFamilies } from './families';
 import { seedLoi } from './loi';
 import { seedNotifications } from './notifications';
 import { orgNaming, organization, seedOrg } from './org';
@@ -49,6 +50,7 @@ export function seed(now: Date, seedValue = demoSeed): DemoDb {
     overview: [],
     onJobFinished: [],
     onCollisionsFound: [],
+    families: { cards: [], issues: [], misses: [], settings: { root: '', reviewFolder: '', scanIntervalMinutes: 60, libraryAgentId: null }, lastScanAt: '', requests: [], directions: [], files: new Map() },
     clashReconcile: [],
     loi: { profiles: [], catalogs: [], checks: [], analytics: { enabled: true, retentionYears: 0 }, overrides: [] },
     clash: { parts: [], runs: [], collisions: [], templates: [], mySeenAt: new Map(), settings: { keepSnapshots: 3, staleDays: 14, overview: { stuckDays: 14 } }, draftRuns: [], presence: new Map() },
@@ -60,6 +62,7 @@ export function seed(now: Date, seedValue = demoSeed): DemoDb {
   seedExport(db, rng.fork('export'));
   seedLoi(db, rng.fork('loi'));
   seedClash(db, rng.fork('clash'));
+  seedFamilies(db, rng.fork('families'));
   seedNotifications(db, rng.fork('notifications'));
   return db;
 }

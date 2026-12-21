@@ -54,6 +54,13 @@ describe('DemoRouter', () => {
     expect((await r.handle(new Request('http://x/api/auth/login', { method: 'POST' }))).status).toBe(200);
   });
 
+  it(':id:guid подходит только GUID', async () => {
+    const r = new DemoRouter(() => viewer);
+    r.on('GET', '/api/families/:id:guid', ({ params }) => json(params.id));
+    expect((await r.handle(new Request('http://x/api/families/requests'))).status).toBe(501);
+    expect(await (await r.handle(new Request('http://x/api/families/0f8fad5b-d9cb-469f-a165-70867728950e'))).json()).toBe('0f8fad5b-d9cb-469f-a165-70867728950e');
+  });
+
   it('конкретный путь важнее шаблона', async () => {
     const r = new DemoRouter(() => viewer);
     r.on('GET', '/api/users/:id', () => json('one'));
