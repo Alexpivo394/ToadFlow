@@ -186,6 +186,8 @@ export interface DemoDb {
   clash: import('../seed/clash').DemoClash;
   /** Прогон нашёл новые коллизии: уведомления проектировщикам. */
   onCollisionsFound: ((db: DemoDb, found: import('../seed/clash').DemoCollision[]) => void)[];
+  /** Утверждённый прогон закончился: сверка коллизий части (CollisionReconciler). */
+  clashReconcile: ((db: DemoDb, part: import('../seed/clash').DemoPart, run: import('../seed/clash').DemoApprovedRun) => void)[];
   /** Счётчик для числовых идентификаторов. */
   seq: Record<string, number>;
   /** Модели, которые знает сервис (/api/naming/models): заполняет модуль выгрузки. */

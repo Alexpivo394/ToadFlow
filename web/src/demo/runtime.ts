@@ -6,6 +6,8 @@ import { registerFarm } from './handlers/farm';
 import { registerClashCollisions } from './handlers/clash/collisions';
 import { registerClashMisc } from './handlers/clash/misc';
 import { registerClashMy } from './handlers/clash/my';
+import { registerClashParts } from './handlers/clash/parts';
+import { clashRunsStep } from './handlers/clash/runs';
 import { registerLoi } from './handlers/loi';
 import { registerOverview } from './handlers/overview';
 import { Bus } from './live/bus';
@@ -27,7 +29,7 @@ let current: Runtime | null = null;
 const sharedBus = new Bus(() => current?.db.currentUserId ?? '');
 
 /** Регистраторы модулей: каждый вешает свои маршруты и шаги симуляции. */
-const modules: ((rt: Runtime) => void)[] = [registerCore, registerFarm, registerExport, registerOverview, registerLoi, registerClashCollisions, registerClashMy, registerClashMisc];
+const modules: ((rt: Runtime) => void)[] = [registerCore, registerFarm, registerExport, registerOverview, registerLoi, registerClashCollisions, registerClashMy, registerClashMisc, registerClashParts];
 
 function create(): Runtime {
   // Часы демо идут по-настоящему, но данные отсчитываются от момента запуска.
@@ -38,7 +40,7 @@ function create(): Runtime {
   db.notifyHub = (userId) => bus.notify(userId);
   const router = new DemoRouter<DemoUser>(() => db.users.find((u) => u.id === db.currentUserId && !u.isDisabled) ?? null);
   const rt: Runtime = { db, router, bus, sim: new Sim(db) };
-  rt.sim.steps.push(farmStep);
+  rt.sim.steps.push(farmStep, clashRunsStep);
   for (const register of modules) register(rt);
   return rt;
 }

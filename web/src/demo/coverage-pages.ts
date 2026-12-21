@@ -17,4 +17,5 @@ export const extraPages: ((rt: Runtime, role: UserRole) => string[])[] = [
     return pages;
   },
   ({ db }) => [`/clash/checks/${db.clash.parts[0].id}`],
+  ({ db }, role) => (role === 'Admin' || role === 'Operator' ? [`/clash/setup/parts/${db.clash.parts[0].id}`, `/clash/parts/${db.clash.parts[0].id}`] : []),
 ];

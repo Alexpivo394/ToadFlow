@@ -1,14 +1,7 @@
 // Маршруты API, которых фальшивый сервер ещё не знает: «METHOD /api/путь» как они приходят от страниц.
 // Задачи модулей вычёркивают свои; в конце список пуст, и обход страниц требует, чтобы так и было.
 export const pendingRoutes: string[] = [
-  'GET /api/clash/parts/:id',
-  'GET /api/clash/parts/:id/approved/run',
-  'GET /api/clash/parts/:id/approved/runs',
-  'GET /api/clash/parts/:id/schedules',
-  'GET /api/clash/parts/:id/versions',
   'GET /api/clash/collisions/:id/image',
-  'GET /api/clash/extract-runs/:id/engine-runs',
-  'GET /api/clash/templates',
   'GET /api/families/agents',
   'GET /api/families/analytics',
   'GET /api/families/directions',

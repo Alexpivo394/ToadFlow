@@ -65,6 +65,9 @@ export interface DemoApprovedRun {
   candidatePairs: number;
   /** Модели, слепки которых взяты в прогон (для «Не проверена»). */
   uncheckedModels: string[];
+  ticks?: number;
+  trigger?: 'schedule' | 'manual';
+  startedBy?: string | null;
 }
 
 export interface DemoPart {
@@ -90,6 +93,8 @@ export interface DemoClash {
   /** Когда пользователь в последний раз открывал «Мои» (MySummary.previousSeenAt). */
   mySeenAt: Map<string, string>;
   settings: { keepSnapshots: number; staleDays: number; overview: { stuckDays: number } };
+  draftRuns: import('../handlers/clash/runs').DemoDraftRun[];
+  presence: Map<string, import('../../api/types').PresenceView[]>;
 }
 
 /** Идентификатор в форме N, как у сервера (Guid.ToString("N")). */
@@ -224,6 +229,8 @@ export function seedClash(db: DemoDb, rng: Rng): void {
     templates: [],
     mySeenAt: new Map(),
     settings: { keepSnapshots: 3, staleDays: 14, overview: { stuckDays: 14 } },
+    draftRuns: [],
+    presence: new Map(),
   };
   db.clash = clash;
   const staff = db.users.filter((u) => u.role === 'Operator' || u.role === 'Admin');
