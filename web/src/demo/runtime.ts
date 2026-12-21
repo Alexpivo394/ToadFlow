@@ -1,0 +1,49 @@
+import type { UserRole } from '../api/types';
+import type { DemoDb, DemoUser } from './db/types';
+import { registerCore } from './handlers/core';
+import { Bus } from './live/bus';
+import { seed } from './seed';
+import { DemoRouter } from './server/router';
+import { Sim } from './sim/engine';
+
+export interface Runtime {
+  db: DemoDb;
+  router: DemoRouter<DemoUser>;
+  bus: Bus;
+  sim: Sim;
+}
+
+let current: Runtime | null = null;
+
+/** Регистраторы модулей: каждый вешает свои маршруты и шаги симуляции. */
+const modules: ((rt: Runtime) => void)[] = [registerCore];
+
+function create(): Runtime {
+  // Часы демо идут по-настоящему, но данные отсчитываются от момента запуска.
+  const db = seed(new Date());
+  db.now = () => new Date();
+  const bus = new Bus(() => db.currentUserId);
+  db.emit = (entity, id) => bus.changed(entity, id);
+  db.notifyHub = (userId) => bus.notify(userId);
+  const router = new DemoRouter<DemoUser>(() => db.users.find((u) => u.id === db.currentUserId && !u.isDisabled) ?? null);
+  const rt: Runtime = { db, router, bus, sim: new Sim(db) };
+  for (const register of modules) register(rt);
+  return rt;
+}
+
+export function getRuntime(): Runtime {
+  current ??= create();
+  return current;
+}
+
+/** Сброс демо: новые данные, прежняя симуляция остановлена. */
+export function resetRuntime(): Runtime {
+  current?.sim.stop();
+  current = create();
+  return current;
+}
+
+export function setRole(role: UserRole): void {
+  const rt = getRuntime();
+  rt.db.currentUserId = rt.db.demoUsers[role];
+}

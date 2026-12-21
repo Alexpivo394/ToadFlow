@@ -1,0 +1,39 @@
+import { createRng } from '../db/rng';
+import type { DemoDb } from '../db/types';
+import { orgNaming, organization, seedOrg } from './org';
+
+export const demoSeed = 20261221;
+
+/** Все данные демо от момента <c>now</c>: одно зерно — одна и та же организация у всех. */
+export function seed(now: Date, seedValue = demoSeed): DemoDb {
+  const rng = createRng(seedValue);
+  const clock = now.getTime();
+  const db: DemoDb = {
+    now: () => new Date(clock),
+    rng: rng.fork('sim'),
+    organization,
+    users: [],
+    demoUsers: { Admin: '', Operator: '', Viewer: '', Designer: '' },
+    currentUserId: '',
+    settings: {
+      timeZoneId: 'Europe/Moscow',
+      defaultModelTimeoutMinutes: 40,
+      silenceTimeoutMinutes: 10,
+      logRetentionDays: 30,
+      recycleAfterModels: 20,
+      recycleMemoryMb: 24_000,
+      ramReserveMb: 4_096,
+      ramPerJobMb: 12_000,
+      agentsOfflineMinutes: 5,
+    },
+    naming: orgNaming(),
+    events: [],
+    serverStartedAt: new Date(clock - 6 * 86_400_000 - 3_600_000 * 5).toISOString(),
+    search: [],
+    seq: {},
+    emit: () => {},
+    notifyHub: () => {},
+  };
+  seedOrg(db, rng.fork('org'));
+  return db;
+}

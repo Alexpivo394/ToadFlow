@@ -1,21 +1,33 @@
+import './preauth';
 import { useState } from 'react';
 import { AppRoot, mount } from '../bootstrap';
 import type { UserRole } from '../api/types';
 import { DemoShell } from './DemoShell';
-import { DemoRouter } from './server/router';
+import { getRuntime, resetRuntime, setRole } from './runtime';
 import { installFakeFetch } from './server/fetch';
 
-// Демо: вместо сервера — фальшивый сервер в этой вкладке.
-const router = new DemoRouter(() => null);
-installFakeFetch(router);
+// Демо: вместо сервера — фальшивый сервер в этой вкладке; маршрутизатор берётся у текущего runtime (сброс меняет его).
+installFakeFetch({ handle: (request) => getRuntime().router.handle(request) });
+getRuntime().sim.start();
 
-const installUrl = import.meta.env.VITE_DEMO_INSTALL_URL ?? 'https://github.com/Alexpivo394/ToadFlow/wiki/Server';
+const installUrl = import.meta.env.VITE_DEMO_INSTALL_URL || 'https://github.com/Alexpivo394/ToadFlow/wiki/Server';
 const basename = import.meta.env.BASE_URL.replace(/\/$/, '');
 
 function Demo() {
-  const [role, setRole] = useState<UserRole>('Admin');
+  const [role, setRoleState] = useState<UserRole>('Admin');
   return (
-    <DemoShell role={role} onRole={setRole} onReset={() => {}} installUrl={installUrl}>
+    <DemoShell
+      role={role}
+      onRole={(next) => {
+        setRole(next);
+        setRoleState(next);
+      }}
+      onReset={() => {
+        resetRuntime().sim.start();
+        setRole(role);
+      }}
+      installUrl={installUrl}
+    >
       {() => <AppRoot basename={basename} />}
     </DemoShell>
   );

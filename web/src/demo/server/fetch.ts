@@ -1,10 +1,13 @@
-import type { DemoRouter } from './router';
+/** Что умеет отвечать на запросы: маршрутизатор демо или прокладка к текущему. */
+export interface RequestHandler {
+  handle(request: Request): Promise<Response>;
+}
 
 /**
  * Подменить fetch: всё, что идёт на /api/ этого же адреса, обрабатывает фальшивый сервер; остальное (статика демо) — настоящий fetch.
  * Возвращает функцию, которая вернёт прежний fetch.
  */
-export function installFakeFetch(router: DemoRouter): () => void {
+export function installFakeFetch(router: RequestHandler): () => void {
   const original = globalThis.fetch;
   const fake: typeof fetch = async (input, init) => {
     const request = input instanceof Request ? new Request(input, init) : new Request(absolute(String(input)), init);
