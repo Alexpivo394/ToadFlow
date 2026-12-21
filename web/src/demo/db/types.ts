@@ -185,6 +185,7 @@ export interface DemoDb {
   loi: import('../seed/loi').DemoLoi;
   clash: import('../seed/clash').DemoClash;
   families: import('../seed/families').DemoFamilies;
+  usage: import('../seed/usage').DemoUsage;
   /** Прогон нашёл новые коллизии: уведомления проектировщикам. */
   onCollisionsFound: ((db: DemoDb, found: import('../seed/clash').DemoCollision[]) => void)[];
   /** Утверждённый прогон закончился: сверка коллизий части (CollisionReconciler). */

@@ -3,6 +3,7 @@ import type { DemoDb } from '../db/types';
 import { seedClash } from './clash';
 import { seedExport } from './export';
 import { seedFamilies } from './families';
+import { seedUsage } from './usage';
 import { seedLoi } from './loi';
 import { seedNotifications } from './notifications';
 import { orgNaming, organization, seedOrg } from './org';
@@ -50,6 +51,7 @@ export function seed(now: Date, seedValue = demoSeed): DemoDb {
     overview: [],
     onJobFinished: [],
     onCollisionsFound: [],
+    usage: { machines: [], seat: new Map(), operations: [], commands: [], sessions: [], pageViews: [], settings: { retentionMonths: 13 } },
     families: { cards: [], issues: [], misses: [], settings: { root: '', reviewFolder: '', scanIntervalMinutes: 60, libraryAgentId: null }, lastScanAt: '', requests: [], directions: [], files: new Map() },
     clashReconcile: [],
     loi: { profiles: [], catalogs: [], checks: [], analytics: { enabled: true, retentionYears: 0 }, overrides: [] },
@@ -63,6 +65,7 @@ export function seed(now: Date, seedValue = demoSeed): DemoDb {
   seedLoi(db, rng.fork('loi'));
   seedClash(db, rng.fork('clash'));
   seedFamilies(db, rng.fork('families'));
+  seedUsage(db, rng.fork('usage'));
   seedNotifications(db, rng.fork('notifications'));
   return db;
 }
