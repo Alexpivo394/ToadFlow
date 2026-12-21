@@ -173,6 +173,13 @@ export interface DemoDb {
   jobLogs: Map<string, LogLine[]>;
   /** Итог задания по виду модуля: LOI, коллизии и т. п. дописывают свои. */
   resultFor: Record<string, (db: DemoDb, job: DemoJob) => JobResult | null>;
+  /** Когда ошибки модуля отмечены решёнными («Решено» на «Обзоре»). */
+  attentionResolved: Record<string, string>;
+  notifications: { id: number; userId: string; kind: string; title: string; text: string; link: string | null; count: number; at: string; readAt: string | null }[];
+  /** Виды уведомлений, которые пользователь выключил. */
+  muted: Map<string, string[]>;
+  /** Модули на «Обзоре» и в «Для вас». */
+  overview: import('../handlers/overview').OverviewSource[];
   /** Счётчик для числовых идентификаторов. */
   seq: Record<string, number>;
   /** Модели, которые знает сервис (/api/naming/models): заполняет модуль выгрузки. */
