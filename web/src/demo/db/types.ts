@@ -183,6 +183,7 @@ export interface DemoDb {
   /** Что сделать, когда задание кончилось: итог LOI, слепок для коллизий и т. п. */
   onJobFinished: ((db: DemoDb, job: DemoJob) => void)[];
   loi: import('../seed/loi').DemoLoi;
+  clash: import('../seed/clash').DemoClash;
   /** Счётчик для числовых идентификаторов. */
   seq: Record<string, number>;
   /** Модели, которые знает сервис (/api/naming/models): заполняет модуль выгрузки. */

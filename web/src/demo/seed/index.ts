@@ -1,5 +1,6 @@
 import { createRng } from '../db/rng';
 import type { DemoDb } from '../db/types';
+import { seedClash } from './clash';
 import { seedExport } from './export';
 import { seedLoi } from './loi';
 import { seedNotifications } from './notifications';
@@ -48,6 +49,7 @@ export function seed(now: Date, seedValue = demoSeed): DemoDb {
     overview: [],
     onJobFinished: [],
     loi: { profiles: [], catalogs: [], checks: [], analytics: { enabled: true, retentionYears: 0 }, overrides: [] },
+    clash: { parts: [], runs: [], collisions: [], templates: [], mySeenAt: new Map(), settings: { keepSnapshots: 3, staleDays: 14, overview: { stuckDays: 14 } } },
     seq: {},
     emit: () => {},
     notifyHub: () => {},
@@ -55,6 +57,7 @@ export function seed(now: Date, seedValue = demoSeed): DemoDb {
   seedOrg(db, rng.fork('org'));
   seedExport(db, rng.fork('export'));
   seedLoi(db, rng.fork('loi'));
+  seedClash(db, rng.fork('clash'));
   seedNotifications(db, rng.fork('notifications'));
   return db;
 }
