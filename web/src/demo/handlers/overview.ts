@@ -1,4 +1,4 @@
-import type { AttentionItem, FeedItem, OverviewPulse, OverviewTile, OverviewView, ServerStats, UserRole } from '../../api/types';
+import type { AttentionItem, FeedItem, OverviewPulse, OverviewTile, OverviewView, UserRole } from '../../api/types';
 import type { NotificationItem } from '../../notifications/api';
 import { journal, nextId } from '../db/journal';
 import { DAY_MS, localParts, MSK_OFFSET_MS } from '../db/time';
@@ -6,7 +6,7 @@ import type { DemoDb, DemoJob, DemoUser } from '../db/types';
 import type { Runtime } from '../runtime';
 import { moduleOfKind } from '../seed/export';
 import { error, json, noContent } from '../server/http';
-import { moduleViews } from './core';
+import { moduleViews, serverStats } from './core';
 import { canSeeModule, kindsOf } from './export';
 
 // «Обзор», лента «Что происходит», «Для вас», уведомления.
@@ -250,13 +250,13 @@ export function registerOverview({ db, router }: Runtime): void {
   db.overview.push({ module: 'export', tile: exportTile });
   const sources = db.overview;
 
-  router.on('GET', '/api/overview', async ({ user }) => {
+  router.on('GET', '/api/overview', ({ user }) => {
     const visible = (m: string) => canSeeModule(user, m);
     const attention = [...coreAttention(db), ...sources.filter((s) => visible(s.module)).flatMap((s) => s.attention?.(db) ?? [])].filter(
       (a) => rank[user.role] >= rank[a.minRole] && (a.module === null || visible(a.module)),
     );
     const tiles = sources.filter((s) => visible(s.module) && s.tile).map((s) => s.tile!(db)).filter((t): t is OverviewTile => t !== null);
-    const server = (await (await router.handle(new Request('http://demo.local/api/server'))).json()) as ServerStats;
+    const server = serverStats(db);
     const view: OverviewView = { attention, tiles, server, pulse: pulse(db) };
     return json(view);
   });

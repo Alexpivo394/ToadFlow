@@ -51,3 +51,34 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           DOTNET_ENVIRONMENT: ${{ (github.ref_name == 'main' || github.ref_type == 'tag') && 'Production' || 'Development' }}
           Build__Version: ${{ github.event_name == 'workflow_dispatch' && github.event.inputs.version || github.ref_name }}
+
+  # Демо в браузере: архив toadflow-demo-<версия>.zip в тот же релиз — его забирает сайт ToadSystems.
+  demo:
+    name: Demo build
+    needs: windows
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+
+      - run: npm ci
+
+      - name: Build and upload demo
+        shell: bash
+        # Версия — через переменную окружения, а не подстановкой в текст скрипта.
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          VERSION: ${{ github.event_name == 'workflow_dispatch' && github.event.inputs.version || github.ref_name }}
+        run: |
+          set -e
+          VITE_TOADFLOW_VERSION="$VERSION" npm run build:demo
+          (cd dist-demo && zip -qr "../toadflow-demo-$VERSION.zip" .)
+          gh release upload "$VERSION" "toadflow-demo-$VERSION.zip" --clobber

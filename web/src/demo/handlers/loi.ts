@@ -96,7 +96,20 @@ export function checkDetails(db: DemoDb, check: DemoLoiCheck) {
 
 const fingerprint = (p: DemoLoiProfile) => hash(JSON.stringify(p.profile)).toString(16).padStart(8, '0');
 
+const lightCache = new WeakMap<DemoLoiCheck, { key: string; value: Light }>();
+
+/** Проверка с итогами и местом модели; считается один раз, пока не поменялись профиль, справочник или поправки. */
 function light(db: DemoDb, check: DemoLoiCheck): Light {
+  const profile = db.loi.profiles.find((p) => p.id === check.profileId);
+  const key = `${profile?.updatedAt}|${db.naming.entries.length}|${db.loi.overrides.length}|${db.loi.overrides.map((o) => o.updatedAt).join()}`;
+  const cached = lightCache.get(check);
+  if (cached?.key === key) return cached.value;
+  const value = computeLight(db, check);
+  lightCache.set(check, { key, value });
+  return value;
+}
+
+function computeLight(db: DemoDb, check: DemoLoiCheck): Light {
   const model = db.models.find((m) => m.id === check.modelId)!;
   const { profile, rules } = checkDetails(db, check);
   return {

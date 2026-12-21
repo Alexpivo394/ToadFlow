@@ -20,6 +20,22 @@ export const moduleViews: ModuleView[] = [
   { name: 'usage', title: 'Аналитика', enabled: true },
 ];
 
+/** Сведения о сервере (ServerStatsReader): страница «Сервер» и блок «Обзора». */
+export function serverStats(db: DemoDb): ServerStats {
+  const now = db.now().getTime();
+  return {
+    version: demoVersion,
+    startedAt: db.serverStartedAt,
+    databaseBytes: 3_870_000_000,
+    volumes: [
+      { name: 'Слепки моделей', freeBytes: 412_000_000_000, totalBytes: 1_000_000_000_000 },
+      { name: 'База данных', freeBytes: 188_000_000_000, totalBytes: 250_000_000_000 },
+    ],
+    processMemoryBytes: 780_000_000,
+    workers: [{ module: 'clash', title: 'Движок коллизий', lastSeenAt: new Date(now - 4_000).toISOString(), online: true }],
+  };
+}
+
 export function userView(u: DemoUser): UserView {
   return {
     id: u.id,
@@ -354,26 +370,7 @@ export function registerCore({ db, router }: Runtime): void {
   );
 
   // Сервер и модули.
-  router.on(
-    'GET',
-    '/api/server',
-    () => {
-      const now = db.now().getTime();
-      const stats: ServerStats = {
-        version: demoVersion,
-        startedAt: db.serverStartedAt,
-        databaseBytes: 3_870_000_000,
-        volumes: [
-          { name: 'Слепки моделей', freeBytes: 412_000_000_000, totalBytes: 1_000_000_000_000 },
-          { name: 'База данных', freeBytes: 188_000_000_000, totalBytes: 250_000_000_000 },
-        ],
-        processMemoryBytes: 780_000_000,
-        workers: [{ module: 'clash', title: 'Движок коллизий', lastSeenAt: new Date(now - 4_000).toISOString(), online: true }],
-      };
-      return json(stats);
-    },
-    { role: 'Operator' },
-  );
+  router.on('GET', '/api/server', () => json(serverStats(db)), { role: 'Operator' });
   router.on('GET', '/api/modules', () => json(moduleViews), { role: 'Member' });
 
   // Справочник именования моделей.

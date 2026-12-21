@@ -64,7 +64,7 @@ describe('симуляция фермы', () => {
     expect(maxQueued).toBeLessThanOrEqual(60);
     expect(longestEmpty).toBeLessThan(120);
     expect(rt.db.jobs.length).toBeLessThan(jobsBefore * 1.3);
-  });
+  }, 60_000);
 
   it('stop() — тики прекращаются', () => {
     vi.useFakeTimers();

@@ -81,6 +81,10 @@ async function settle() {
 
 const roles: UserRole[] = ['Admin', 'Operator', 'Viewer', 'Designer'];
 
+it('все маршруты, которые зовут страницы, есть в фальшивом сервере', () => {
+  expect(pendingRoutes).toEqual([]);
+});
+
 describe.each(roles)('обход страниц: %s', (role) => {
   const rt0 = (() => {
     resetRuntime();
@@ -107,6 +111,8 @@ describe.each(roles)('обход страниц: %s', (role) => {
     await settle();
     const missing = [...rt.router.unknown].map((r) => r.replace(/\/[0-9a-f-]{36}(?=\/|$)/g, '/:id').replace(/\/\d+(?=\/|$)/g, '/:n')).filter((r) => !pendingRoutes.includes(r));
     const errors = [...view.container.querySelectorAll('[role="alert"]')].map((a) => a.textContent ?? '').filter((t) => /Ошибка|не найдено|Недостаточно прав/i.test(t));
+    // Страница упала целиком — экран аварии React Router.
+    if (/Unexpected Application Error/.test(view.container.textContent ?? '')) errors.push(view.container.textContent!.slice(0, 300));
     view.unmount();
     cleanup();
     expect({ path, missing: [...new Set(missing)], errors }).toEqual({ path, missing: [], errors: [] });
