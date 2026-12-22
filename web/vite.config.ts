@@ -1,6 +1,7 @@
 /// <reference types="vitest/config" />
 import { defineConfig, loadEnv, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
+import { configDefaults } from 'vitest/config';
 
 /**
  * Демо открывается по адресу папки, как обычный сайт: после сборки demo.html становится index.html (scripts/demo-index.mjs), а сервер разработки
@@ -59,6 +60,8 @@ export default defineConfig(({ mode }) => {
     test: {
       environment: 'jsdom',
       setupFiles: ['./src/test/setup.ts'],
+      // Сценарии e2e — для Playwright (npm run e2e:demo), vitest их не запускает.
+      exclude: [...configDefaults.exclude, 'e2e/**'],
     },
   };
 });
