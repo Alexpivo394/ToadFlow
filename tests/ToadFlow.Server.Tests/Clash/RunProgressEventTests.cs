@@ -5,6 +5,7 @@ using Shouldly;
 using ToadFlow.Contracts;
 using ToadFlow.Contracts.Clash;
 using ToadFlow.Server.Clash.Engine;
+using ToadFlow.Server.Data.Entities;
 using ToadFlow.Server.Events;
 using ToadFlow.Server.Tests.Infrastructure;
 using static ToadFlow.Server.Tests.Infrastructure.ClashDraftFixtures;
@@ -37,7 +38,8 @@ public class RunProgressEventTests : ServerTest
         var engine = EngineClient(Server);
         (await admin.PostAsync($"/api/clash/parts/{partId}/draft/run", null)).EnsureSuccessStatusCode();
         var run = await (await engine.PostAsync("/api/engine/runs/claim", null)).ReadJsonAsync<EngineRunAssignment>();
-        await EventuallyAsync(() => Task.FromResult(Recorder.Seen.Any(e => e is ClashDraftChanged d && d.PartId == partId)));
+        // Захват прогона движком тоже публикует ClashDraftChanged (от «Системы»): ждём именно его, иначе оно может прийти после очистки.
+        await EventuallyAsync(() => Task.FromResult(Recorder.Seen.Any(e => e is ClashDraftChanged d && d.PartId == partId && d.Actor.Kind == ActorKind.System)));
         while (Recorder.Seen.TryDequeue(out _)) { }
 
         (await engine.PostJsonAsync($"/api/engine/runs/{run.RunId}/progress", new EngineProgress(run.RunId, "Поиск пересечений", "", run.Attempt)))
