@@ -1,7 +1,9 @@
 import { useState } from 'react';
-import { ActionIcon, Button, Checkbox, Group, Select, Stack, Text } from '@mantine/core';
+import { ActionIcon, Button, Checkbox, Divider, Group, MultiSelect, Select, Stack, Text, TextInput } from '@mantine/core';
 import { IconTrash } from '@tabler/icons-react';
-import { addExclusion, addGroupExclusion, groupExclusionsOf, type ClashConfig } from '../../../lib/clashConfig';
+import {
+  addBundle, addExclusion, addGroupExclusion, bundlesOf, groupExclusionsOf, removeBundle, replaceBundle, type ClashConfig, type ModelBundle,
+} from '../../../lib/clashConfig';
 
 type Change = (change: (config: ClashConfig) => ClashConfig) => void;
 type Pending = { setA: string | null; setB: string | null };
@@ -42,12 +44,42 @@ function Row({ setA, setB, dataA, dataB, readOnly, onA, onB, onRemove }: {
   );
 }
 
+type PartModel = { modelKey: string; name: string };
+
+/** Связка моделей: имя и модели части; ключ модели, которой в части уже нет, показывается как «модель не в части». */
+function BundleRow({ bundle, models, readOnly, onChange, onRemove }: {
+  bundle: ModelBundle;
+  models: PartModel[];
+  readOnly: boolean;
+  onChange: (bundle: ModelBundle) => void;
+  onRemove: () => void;
+}) {
+  const known = new Set(models.map((m) => m.modelKey));
+  const data = [
+    ...models.map((m) => ({ value: m.modelKey, label: m.name })),
+    ...bundle.modelKeys.filter((k) => !known.has(k)).map((k) => ({ value: k, label: 'модель не в части' })),
+  ];
+  return (
+    <Group gap="xs" align="flex-start" wrap="nowrap">
+      <TextInput size="xs" w={200} disabled={readOnly} aria-label="Имя связки" value={bundle.name}
+        onChange={(e) => onChange({ ...bundle, name: e.currentTarget.value })} />
+      <MultiSelect size="xs" style={{ flex: 1 }} maw={640} searchable disabled={readOnly} aria-label="Модели связки" placeholder="Модели"
+        data={data} value={bundle.modelKeys} onChange={(keys) => onChange({ ...bundle, modelKeys: keys })} />
+      {!readOnly && (
+        <ActionIcon variant="subtle" color="gray" aria-label="Удалить связку" onClick={onRemove}>
+          <IconTrash size={14} />
+        </ActionIcon>
+      )}
+    </Group>
+  );
+}
+
 /**
  * Исключения: пары наборов, которые друг с другом не проверяются; наборы в списке — по группам. Второй стороной можно выбрать
  * всю группу — тогда набор не проверяется ни с одним набором группы, и с добавленными позже тоже. Новая строка пустая и живёт
  * только на экране: в черновик она уходит, когда выбраны обе стороны.
  */
-export function ExclusionsTab({ config, readOnly, onChange }: { config: ClashConfig; readOnly: boolean; onChange: Change }) {
+export function ExclusionsTab({ config, models, readOnly, onChange }: { config: ClashConfig; models: PartModel[]; readOnly: boolean; onChange: Change }) {
   const [pending, setPending] = useState<Pending[]>([]);
   const dataA = config.groups
     .map((g) => ({ group: g.name, items: config.sets.filter((s) => s.groupId === g.id).map((s) => ({ value: s.id, label: s.name })) }))
@@ -101,6 +133,18 @@ export function ExclusionsTab({ config, readOnly, onChange }: { config: ClashCon
       {!readOnly && config.sets.length > 0 && (
         <Button size="xs" variant="default" w="fit-content" onClick={() => setPending([...pending, { setA: null, setB: null }])}>
           + Исключение
+        </Button>
+      )}
+      <Divider my="xs" label="Не проверять между собой" labelPosition="left" />
+      <Text size="sm" c="dimmed">Модели одной связки друг с другом не проверяются; с остальными моделями — как обычно.</Text>
+      {bundlesOf(config).map((b) => (
+        <BundleRow key={b.id} bundle={b} models={models} readOnly={readOnly}
+          onChange={(next) => onChange((c) => replaceBundle(c, b.id, next))}
+          onRemove={() => onChange((c) => removeBundle(c, b.id))} />
+      ))}
+      {!readOnly && (
+        <Button size="xs" variant="default" w="fit-content" onClick={() => onChange(addBundle)}>
+          + Связка
         </Button>
       )}
     </Stack>

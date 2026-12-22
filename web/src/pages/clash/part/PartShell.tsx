@@ -254,7 +254,7 @@ export function PartShell() {
           <Tabs.Panel value="matrix">
             <MatrixTab config={config} readOnly={readOnly} onChange={edit} />
           </Tabs.Panel>
-          <Tabs.Panel value="exclusions"><ExclusionsTab config={config} readOnly={readOnly} onChange={edit} /></Tabs.Panel>
+          <Tabs.Panel value="exclusions"><ExclusionsTab config={config} models={draft.view.models} readOnly={readOnly} onChange={edit} /></Tabs.Panel>
           <Tabs.Panel value="draft">
             <DraftTab partId={partId} readOnly={readOnly} dirty={draft.dirty} onSave={draft.save} config={config} onEdit={labeledEdit}
               onOpenSet={(setId) => setParams({ tab: 'sets', set: setId })} />
