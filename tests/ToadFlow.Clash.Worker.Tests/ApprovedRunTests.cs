@@ -175,6 +175,29 @@ public class ApprovedRunTests : ServerTest
         (await CollisionsAsync(partId)).ShouldAllBe(c => c.Status == CollisionStatus.GoneByRules);
     }
 
+    /// <summary>Все модели части положены в одну связку «не проверять между собой»: прежние коллизии ушли из-за правил, а не исправлены.</summary>
+    [Test]
+    public async Task Worker_Approved_ModelBundle_GoneByRules()
+    {
+        var (admin, agent, partId) = await PartAsync();
+        await using var _ = agent;
+        await ApproveAsync(admin, partId);
+        await RunOnceAsync();
+        (await CollisionsAsync(partId)).ShouldNotBeEmpty();
+        var view = await admin.GetJsonAsync<DraftView>($"/api/clash/parts/{partId}/draft");
+        var config = ConfigurationJson.Deserialize(view.Configuration.GetRawText()) with
+        {
+            ModelBundles = [new ModelBundle(Guid.NewGuid(), "Паркинг", view.Models.Select(m => m.ModelKey).ToList())]
+        };
+        (await admin.PutAsync($"/api/clash/parts/{partId}/draft", new StringContent(ConfigurationJson.Serialize(config), Encoding.UTF8, "application/json")))
+            .EnsureSuccessStatusCode();
+
+        await ApproveAsync(admin, partId);
+        await RunOnceAsync();
+
+        (await CollisionsAsync(partId)).ShouldAllBe(c => c.Status == CollisionStatus.GoneByRules);
+    }
+
     /// <summary>
     ///     Раздел модели ОВ сменён на ВК, а в новой матрице клетки АР × ВК нет: пары ушли из-за правил. Перепроверка прошлой конфигурацией
     ///     идёт с прошлыми разделами — иначе элементы ВК не попали бы в группу ОВ и пары стали бы «исправленными».
