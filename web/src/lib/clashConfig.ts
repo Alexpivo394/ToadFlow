@@ -59,6 +59,13 @@ export interface SetGroupExclusion {
   groupId: string;
 }
 
+/** Связка моделей: модели одной связки друг с другом не проверяются, с остальными — как обычно. */
+export interface ModelBundle {
+  id: string;
+  name: string;
+  modelKeys: string[];
+}
+
 export interface ClashConfig {
   groups: SetGroup[];
   sets: SelectionSet[];
@@ -66,11 +73,30 @@ export interface ClashConfig {
   exclusions: SetPairExclusion[];
   /** Нет у утверждённых версий, сохранённых до появления исключений с группой. */
   groupExclusions?: SetGroupExclusion[];
+  /** Нет у конфигураций, сохранённых до появления связок моделей. */
+  modelBundles?: ModelBundle[];
   ignoreConnectedMep: boolean;
 }
 
 /** Исключения с группой; у старой конфигурации без поля — пустой список. */
 export const groupExclusionsOf = (config: ClashConfig): SetGroupExclusion[] => config.groupExclusions ?? [];
+
+/** Связки моделей; у старой конфигурации без поля — пустой список. */
+export const bundlesOf = (config: ClashConfig): ModelBundle[] => config.modelBundles ?? [];
+
+/** Новая пустая связка «Связка N» в конец списка. */
+export function addBundle(config: ClashConfig): ClashConfig {
+  const bundles = bundlesOf(config);
+  const taken = new Set(bundles.map((b) => b.name));
+  let number = bundles.length + 1;
+  while (taken.has(`Связка ${number}`)) number++;
+  return { ...config, modelBundles: [...bundles, { id: newId(), name: `Связка ${number}`, modelKeys: [] }] };
+}
+
+export const replaceBundle = (config: ClashConfig, id: string, bundle: ModelBundle): ClashConfig =>
+  ({ ...config, modelBundles: bundlesOf(config).map((b) => (b.id === id ? bundle : b)) });
+
+export const removeBundle = (config: ClashConfig, id: string): ClashConfig => ({ ...config, modelBundles: bundlesOf(config).filter((b) => b.id !== id) });
 
 export const propertyKinds: { value: PropertyKind; label: string }[] = [
   { value: 'category', label: 'Категория' },
@@ -100,7 +126,7 @@ export const modelOperators: ConditionOperator[] = ['equals', 'oneOf', 'notEqual
 /** У «пусто» и «не пусто» значения нет. */
 export const needsValue = (operator: ConditionOperator) => operator !== 'isEmpty' && operator !== 'isNotEmpty';
 
-export const emptyConfig = (): ClashConfig => ({ groups: [], sets: [], matrix: [], exclusions: [], groupExclusions: [], ignoreConnectedMep: true });
+export const emptyConfig = (): ClashConfig => ({ groups: [], sets: [], matrix: [], exclusions: [], groupExclusions: [], modelBundles: [], ignoreConnectedMep: true });
 
 export const emptyCondition = (): Condition => ({ property: { kind: 'category' }, operator: 'isNotEmpty', value: null });
 

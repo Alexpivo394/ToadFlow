@@ -1489,7 +1489,7 @@ export interface RunCompare {
 export type ConfigChangeKind =
   | 'SetAdded' | 'SetRemoved' | 'SetRenamed' | 'SetConditions' | 'CellEnabled' | 'CellDisabled' | 'CellTolerance'
   | 'ExclusionAdded' | 'ExclusionRemoved' | 'GroupAdded' | 'GroupRemoved' | 'GroupSource' | 'GroupRenamed'
-  | 'ModelAdded' | 'ModelRemoved' | 'ModelDiscipline';
+  | 'ModelAdded' | 'ModelRemoved' | 'ModelDiscipline' | 'BundleAdded' | 'BundleRemoved' | 'BundleChanged';
 
 export interface ConfigChange {
   kind: ConfigChangeKind;

@@ -1,4 +1,4 @@
-import { groupExclusionsOf, type ClashConfig, type MatrixCell, type SelectionSet, type SetGroup, type SetGroupExclusion, type SetPairExclusion } from './clashConfig';
+import { bundlesOf, groupExclusionsOf, type ClashConfig, type MatrixCell, type ModelBundle, type SelectionSet, type SetGroup, type SetGroupExclusion, type SetPairExclusion } from './clashConfig';
 
 // Ключи элементов черновика — те же, что у ConfigurationMerge на сервере: Id в форме N (без дефисов), пары — меньший первым.
 const n = (id: string) => id.replaceAll('-', '').toLowerCase();
@@ -14,6 +14,7 @@ export const cellKey = (c: MatrixCell) => pair('cell', c.groupA, c.groupB);
 export const exclusionKey = (e: SetPairExclusion) => pair('exclusion', e.setA, e.setB);
 // Не пара: набор и группа — разные сущности, порядок фиксирован.
 export const groupExclusionKey = (e: SetGroupExclusion) => `groupExclusion:${n(e.setId)}|${n(e.groupId)}`;
+export const bundleKey = (b: ModelBundle) => `bundle:${n(b.id)}`;
 
 const same = (x: unknown, y: unknown) => JSON.stringify(x) === JSON.stringify(y);
 
@@ -44,6 +45,7 @@ export function mergeDraft(base: ClashConfig, server: ClashConfig, local: ClashC
     exclusions: items(base.exclusions, server.exclusions, local.exclusions, exclusionKey, pick).filter((e) => ids.has(e.setA) && ids.has(e.setB)),
     groupExclusions: items(groupExclusionsOf(base), groupExclusionsOf(server), groupExclusionsOf(local), groupExclusionKey, pick)
       .filter((e) => ids.has(e.setId) && groupIds.has(e.groupId)),
+    modelBundles: items(bundlesOf(base), bundlesOf(server), bundlesOf(local), bundleKey, pick),
     ignoreConnectedMep: base.ignoreConnectedMep === local.ignoreConnectedMep ? server.ignoreConnectedMep : local.ignoreConnectedMep,
   };
 }
@@ -63,6 +65,7 @@ export function takeTheirs(local: ClashConfig, server: ClashConfig, keys: string
     matrix: replace(ordered(local.matrix), ordered(server.matrix), cellKey),
     exclusions: replace(local.exclusions, server.exclusions, exclusionKey),
     groupExclusions: replace(groupExclusionsOf(local), groupExclusionsOf(server), groupExclusionKey),
+    modelBundles: replace(bundlesOf(local), bundlesOf(server), bundleKey),
     ignoreConnectedMep: wanted.has(flagKey) ? server.ignoreConnectedMep : local.ignoreConnectedMep,
   };
 }
