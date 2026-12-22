@@ -18,10 +18,10 @@
         <!-- Профили LOI в формате ParamChecker: https://github.com/Alexpivo394/ToadParamCheck -->
         <PackageVersion Include="Alexpivo394.Revit.ParamCheck.Profiles" Version="1.1.0"/>
         <!-- Ядро коллизий: https://github.com/Alexpivo394/ToadClash -->
-        <PackageVersion Include="Alexpivo394.Revit.Clash.Geometry" Version="1.4.0"/>
-        <PackageVersion Include="Alexpivo394.Revit.Clash.Rules" Version="1.4.0"/>
-        <PackageVersion Include="Alexpivo394.Revit.Clash.Engine" Version="1.4.0"/>
-        <PackageVersion Include="Alexpivo394.Revit.Clash.Render" Version="1.4.0"/>
+        <PackageVersion Include="Alexpivo394.Revit.Clash.Geometry" Version="1.5.0"/>
+        <PackageVersion Include="Alexpivo394.Revit.Clash.Rules" Version="1.5.0"/>
+        <PackageVersion Include="Alexpivo394.Revit.Clash.Engine" Version="1.5.0"/>
+        <PackageVersion Include="Alexpivo394.Revit.Clash.Render" Version="1.5.0"/>
         <!-- Ядро семейств без Revit (хеш, обход библиотеки, правила обхода, содержимое семейства) -->
         <PackageVersion Include="Alexpivo394.Revit.Families.Files" Version="1.0.0"/>
     </ItemGroup>

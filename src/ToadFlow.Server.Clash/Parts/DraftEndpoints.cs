@@ -51,6 +51,7 @@ public static class DraftEndpoints
     {
         if (config?.Groups is null || config.Sets is null || config.Matrix is null || config.Exclusions is null || config.GroupExclusions is null) return null;
         if (config.GroupExclusions.Any(e => e is null)) return null;
+        if (config.ModelBundles is null || config.ModelBundles.Any(b => b?.Name is null || b.ModelKeys is null || b.ModelKeys.Any(k => k is null))) return null;
         if (config.Groups.Any(g => g?.Name is null || g.Source?.Disciplines is null || g.Source.ModelKeys is null
                                    || g.Source.Disciplines.Any(d => d is null) || g.Source.ModelKeys.Any(k => k is null)))
             return null;
@@ -198,7 +199,7 @@ public static class DraftEndpoints
 
     /// <summary>
     ///     Копия чужой конфигурации (шаблона или другой части) для этой части: наборы получают новые Id, исключения переводятся
-    ///     на них, у своих групп остаются только модели этой части. Группы разделов, которых в части нет, и их клетки
+    ///     на них, у своих групп и у связок моделей остаются только модели этой части (связка без моделей не копируется). Группы разделов, которых в части нет, и их клетки
     ///     отбрасываются, если у группы нет наборов; наборы чужих разделов остаются — их покажут проблемы черновика.
     /// </summary>
     public static ClashConfiguration CopyFor(ClashConfiguration source, IReadOnlyList<string> disciplines, IReadOnlyCollection<string> modelKeys)
@@ -220,7 +221,9 @@ public static class DraftEndpoints
             Exclusions = source.Exclusions.Where(e => ids.ContainsKey(e.SetA) && ids.ContainsKey(e.SetB))
                 .Select(e => new SetPairExclusion(ids[e.SetA], ids[e.SetB])).ToList(),
             GroupExclusions = source.GroupExclusions.Where(e => ids.ContainsKey(e.SetId) && kept.Contains(e.GroupId))
-                .Select(e => new SetGroupExclusion(ids[e.SetId], e.GroupId)).ToList()
+                .Select(e => new SetGroupExclusion(ids[e.SetId], e.GroupId)).ToList(),
+            ModelBundles = source.ModelBundles.Select(b => b with { ModelKeys = b.ModelKeys.Where(keys.Contains).ToList() })
+                .Where(b => b.ModelKeys.Count > 0).ToList()
         };
     }
 

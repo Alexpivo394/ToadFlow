@@ -20,7 +20,10 @@ public enum ConfigChangeKind
     GroupRenamed,
     ModelAdded,
     ModelRemoved,
-    ModelDiscipline
+    ModelDiscipline,
+    BundleAdded,
+    BundleRemoved,
+    BundleChanged
 }
 
 /// <param name="Text">Готовая строка для человека: «Клетка АР × КР: допуск 20 → 50 мм».</param>
@@ -28,7 +31,7 @@ public sealed record ConfigChange(ConfigChangeKind Kind, string Text);
 
 /// <summary>
 ///     Отличия двух конфигураций части: группы и наборы — по Id, клетки — по паре групп, исключения — по паре наборов (порядок в паре
-///     не важен). Порядок списка: группы, наборы, клетки, исключения.
+///     не важен), связки — по Id. Порядок списка: группы, наборы, клетки, исключения, связки.
 /// </summary>
 public static class ConfigurationDiff
 {
@@ -42,6 +45,7 @@ public static class ConfigurationDiff
         Sets(before, after, names, changes);
         Cells(before, after, changes);
         Exclusions(before, after, changes);
+        Bundles(before, after, names, changes);
         return changes;
     }
 
@@ -65,9 +69,10 @@ public static class ConfigurationDiff
         return changes.OrderBy(c => c.Name, StringComparer.OrdinalIgnoreCase).Select(c => c.Change).ToList();
     }
 
-    /// <summary>Ключи моделей из источников групп обеих конфигураций — чьи имена нужны <see cref="Compare" />.</summary>
+    /// <summary>Ключи моделей из источников групп, условий и связок обеих конфигураций — чьи имена нужны <see cref="Compare" />.</summary>
     public static IReadOnlyList<string> ModelKeys(params ClashConfiguration[] configurations) =>
         configurations.SelectMany(c => c.Groups).SelectMany(g => g.Source.ModelKeys)
+            .Concat(configurations.SelectMany(c => c.ModelBundles).SelectMany(b => b.ModelKeys))
             .Concat(configurations.SelectMany(c => c.Sets).SelectMany(s => s.AnyOf).SelectMany(g => g.All).SelectMany(ConditionText.ModelKeys))
             .Distinct(StringComparer.OrdinalIgnoreCase).ToList();
 
@@ -109,6 +114,34 @@ public static class ConfigurationDiff
         if (was.ModelKeys.Where(k => !newKeys.Contains(k)).Distinct().ToList() is { Count: > 0 } removed)
             parts.Add("модели убраны: " + ModelsText(removed, names));
         return parts.Count == 0 ? null : string.Join("; ", parts);
+    }
+
+    private static void Bundles(ClashConfiguration before, ClashConfiguration after, IReadOnlyDictionary<string, string> names, List<ConfigChange> changes)
+    {
+        var old = before.ModelBundles.GroupBy(b => b.Id).ToDictionary(g => g.Key, g => g.First());
+        foreach (var bundle in after.ModelBundles)
+        {
+            if (!old.TryGetValue(bundle.Id, out var was))
+            {
+                var models = bundle.ModelKeys.Count == 0 ? "пока без моделей" : $"модели {ModelsText(bundle.ModelKeys.Distinct(), names)} не проверяются между собой";
+                changes.Add(new ConfigChange(ConfigChangeKind.BundleAdded, $"Связка «{bundle.Name}» добавлена: {models}"));
+                continue;
+            }
+
+            if (was.Name != bundle.Name)
+                changes.Add(new ConfigChange(ConfigChangeKind.BundleChanged, $"Связка «{was.Name}» переименована в «{bundle.Name}»"));
+            var parts = new List<string>();
+            var (oldKeys, newKeys) = (was.ModelKeys.ToHashSet(StringComparer.Ordinal), bundle.ModelKeys.ToHashSet(StringComparer.Ordinal));
+            if (bundle.ModelKeys.Where(k => !oldKeys.Contains(k)).Distinct().ToList() is { Count: > 0 } added)
+                parts.Add("модели добавлены: " + ModelsText(added, names));
+            if (was.ModelKeys.Where(k => !newKeys.Contains(k)).Distinct().ToList() is { Count: > 0 } removed)
+                parts.Add("модели убраны: " + ModelsText(removed, names));
+            if (parts.Count > 0) changes.Add(new ConfigChange(ConfigChangeKind.BundleChanged, $"Связка «{bundle.Name}»: {string.Join("; ", parts)}"));
+        }
+
+        var current = after.ModelBundles.Select(b => b.Id).ToHashSet();
+        foreach (var bundle in before.ModelBundles.Where(b => !current.Contains(b.Id)))
+            changes.Add(new ConfigChange(ConfigChangeKind.BundleRemoved, $"Связка «{bundle.Name}» удалена"));
     }
 
     private static string DisciplinesText(GroupSource source) => source.Disciplines.Count == 0 ? "нет" : string.Join(", ", source.Disciplines);
