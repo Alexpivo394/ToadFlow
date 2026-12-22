@@ -1,5 +1,5 @@
 import type { ApprovedRunSummary, DraftHitView, DraftRunSummary } from '../../../api/types';
-import type { ClashConfig } from '../../../lib/clashConfig';
+import { bundlesOf, type ClashConfig } from '../../../lib/clashConfig';
 import type { DemoDb } from '../../db/types';
 import { checkKey, n, type DemoApprovedRun, type DemoCollision, type DemoPart } from '../../seed/clash';
 import { isOpen, modelName, pairKey } from './common';
@@ -48,6 +48,8 @@ export function hitsFor(db: DemoDb, part: DemoPart, config: ClashConfig): DraftH
     const sa = setsOf(ga.id).filter((s) => inSet(db, c.a, s));
     const sb = setsOf(gb.id).filter((s) => inSet(db, c.b, s));
     if (!sa.length || !sb.length) continue;
+    const [ka, kb] = [n(c.a.modelId), n(c.b.modelId)];
+    if (bundlesOf(config).some((b) => b.modelKeys.includes(ka) && b.modelKeys.includes(kb))) continue;
     if (config.exclusions.some((e) => sa.some((s) => s.id === e.setA || s.id === e.setB) && sb.some((s) => s.id === e.setA || s.id === e.setB))) continue;
     out.push({ number: ++number, collision: c, setNamesA: sa.map((s) => s.name), setNamesB: sb.map((s) => s.name), check: checkKey(ga.id, gb.id), setPairKey: `${n(sa[0].id)}|${n(sb[0].id)}` });
   }

@@ -190,7 +190,7 @@ export function buildConfig(rng: Rng, disciplines: string[]): ClashConfig {
   const matrix = pairs
     .filter(([a, b]) => byName(a) && byName(b))
     .map(([a, b, , tol]) => ({ groupA: byName(a)!.id, groupB: byName(b)!.id, enabled: true, toleranceMm: tol }));
-  return { groups, sets, matrix, exclusions: [], groupExclusions: [], ignoreConnectedMep: true };
+  return { groups, sets, matrix, exclusions: [], groupExclusions: [], modelBundles: [], ignoreConnectedMep: true };
 }
 
 const levelName = (floor: number) => (floor < 0 ? `${floor} этаж` : `Этаж ${String(floor).padStart(2, '0')}`);

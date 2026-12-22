@@ -11,7 +11,7 @@ import type {
   PresenceView,
   ReportRunView,
 } from '../../../api/types';
-import type { ClashConfig } from '../../../lib/clashConfig';
+import { bundlesOf, type ClashConfig } from '../../../lib/clashConfig';
 import { journal } from '../../db/journal';
 import type { DemoDb, DemoUser } from '../../db/types';
 import type { Runtime } from '../../runtime';
@@ -115,6 +115,13 @@ export function configChanges(before: ClashConfig, after: ClashConfig): ConfigCh
   }
   if (after.exclusions.length > before.exclusions.length) out.push({ kind: 'ExclusionAdded', text: 'Добавлено исключение пар наборов' });
   if (after.exclusions.length < before.exclusions.length) out.push({ kind: 'ExclusionRemoved', text: 'Убрано исключение пар наборов' });
+  const [oldBundles, newBundles] = [bundlesOf(before), bundlesOf(after)];
+  for (const b of newBundles) {
+    const old = oldBundles.find((x) => x.id === b.id);
+    if (!old) out.push({ kind: 'BundleAdded', text: `Добавлена связка «${b.name}»` });
+    else if (JSON.stringify(old) !== JSON.stringify(b)) out.push({ kind: 'BundleChanged', text: `Изменена связка «${b.name}»` });
+  }
+  for (const b of oldBundles) if (!newBundles.some((x) => x.id === b.id)) out.push({ kind: 'BundleRemoved', text: `Удалена связка «${b.name}»` });
   return out;
 }
 
