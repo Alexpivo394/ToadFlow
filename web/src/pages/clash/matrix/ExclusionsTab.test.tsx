@@ -23,6 +23,7 @@ describe('Exclusions tab: model bundles', () => {
 
     fireEvent.click(await screen.findByRole('button', { name: '+ Связка' }));
     fireEvent.change(screen.getByRole('textbox', { name: 'Имя связки' }), { target: { value: 'Паркинг' } });
+    fireEvent.blur(screen.getByRole('textbox', { name: 'Имя связки' }));
     await pickOption(modelsInput(), 'POL_K1_AR.rvt');
     await pickOption(modelsInput(), 'POL_K1_OV.rvt');
 
@@ -46,5 +47,30 @@ describe('Exclusions tab: model bundles', () => {
   it('Bundles_Hint_Shown', async () => {
     renderApp('/clash/setup/parts/p1?tab=exclusions', partResponses);
     expect(await screen.findByText('Модели одной связки друг с другом не проверяются; с остальными моделями — как обычно.')).toBeTruthy();
+  });
+
+  it('BundleName_Typing_StaysLocalUntilPause', async () => {
+    renderApp('/clash/setup/parts/p1?tab=exclusions', withBundle);
+
+    const name = await screen.findByRole('textbox', { name: 'Имя связки' });
+    fireEvent.change(name, { target: { value: 'Паркинг 2' } });
+    // Буква видна сразу, а черновик (и вся вкладка с ним) не трогается, пока человек печатает.
+    expect((name as HTMLInputElement).value).toBe('Паркинг 2');
+    expect((screen.getByRole('button', { name: 'Сохранить' }) as HTMLButtonElement).disabled).toBe(true);
+
+    await waitFor(() => expect((screen.getByRole('button', { name: 'Сохранить' }) as HTMLButtonElement).disabled).toBe(false));
+    expect((await savedConfig()).modelBundles).toEqual([{ ...parking, name: 'Паркинг 2' }]);
+  });
+
+  it('BundleName_Blur_CommitsAtOnce_ResetRestores', async () => {
+    renderApp('/clash/setup/parts/p1?tab=exclusions', withBundle);
+
+    const name = await screen.findByRole('textbox', { name: 'Имя связки' });
+    fireEvent.change(name, { target: { value: 'Другая' } });
+    fireEvent.blur(name);
+    expect((screen.getByRole('button', { name: 'Сохранить' }) as HTMLButtonElement).disabled).toBe(false);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Отменить правки' }));
+    expect((screen.getByRole('textbox', { name: 'Имя связки' }) as HTMLInputElement).value).toBe('Паркинг');
   });
 });

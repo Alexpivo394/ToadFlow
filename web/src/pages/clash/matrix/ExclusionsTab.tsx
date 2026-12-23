@@ -1,8 +1,8 @@
-import { useState } from 'react';
+import { startTransition, useEffect, useRef, useState } from 'react';
 import { ActionIcon, Button, Checkbox, Divider, Group, MultiSelect, Select, Stack, Text, TextInput } from '@mantine/core';
 import { IconTrash } from '@tabler/icons-react';
 import {
-  addBundle, addExclusion, addGroupExclusion, bundlesOf, groupExclusionsOf, removeBundle, replaceBundle, type ClashConfig, type ModelBundle,
+  addBundle, addExclusion, addGroupExclusion, bundlesOf, groupExclusionsOf, patchBundle, removeBundle, type ClashConfig, type ModelBundle,
 } from '../../../lib/clashConfig';
 
 type Change = (change: (config: ClashConfig) => ClashConfig) => void;
@@ -46,12 +46,50 @@ function Row({ setA, setB, dataA, dataB, readOnly, onA, onB, onRemove }: {
 
 type PartModel = { modelKey: string; name: string };
 
+/** Пауза в наборе имени, после которой оно уходит в черновик. */
+const nameDelayMs = 300;
+
+/**
+ * Имя связки: набирается в самом поле, в черновик уходит после паузы, по Enter или уходу из поля. Правка черновика перерисовывает
+ * всю вкладку со списками наборов, и на каждую букву это заметно тормозило ввод. Имя, изменённое снаружи (отмена правок, чужое
+ * сохранение), заменяет набранное.
+ */
+function BundleName({ name, readOnly, onRename }: { name: string; readOnly: boolean; onRename: (name: string) => void }) {
+  const [text, setText] = useState(name);
+  const [seen, setSeen] = useState(name);
+  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  /** Последнее имя, отданное в черновик: оно может быть новее `name`, пока вкладка перерисовывается. */
+  const sent = useRef(name);
+  useEffect(() => () => clearTimeout(timer.current), []);
+  useEffect(() => { sent.current = name; }, [name]);
+  if (name !== seen) {
+    setSeen(name);
+    setText(name);
+  }
+  const commit = (value: string) => {
+    clearTimeout(timer.current);
+    if (value === sent.current) return;
+    sent.current = value;
+    setSeen(value);
+    onRename(value);
+  };
+  const type = (value: string) => {
+    setText(value);
+    clearTimeout(timer.current);
+    timer.current = setTimeout(() => startTransition(() => commit(value)), nameDelayMs);
+  };
+  return (
+    <TextInput size="xs" w={200} disabled={readOnly} aria-label="Имя связки" value={text} onChange={(e) => type(e.currentTarget.value)}
+      onBlur={(e) => commit(e.currentTarget.value)} onKeyDown={(e) => { if (e.key === 'Enter') commit(e.currentTarget.value); }} />
+  );
+}
+
 /** Связка моделей: имя и модели части; ключ модели, которой в части уже нет, показывается как «модель не в части». */
 function BundleRow({ bundle, models, readOnly, onChange, onRemove }: {
   bundle: ModelBundle;
   models: PartModel[];
   readOnly: boolean;
-  onChange: (bundle: ModelBundle) => void;
+  onChange: (patch: Partial<ModelBundle>) => void;
   onRemove: () => void;
 }) {
   const known = new Set(models.map((m) => m.modelKey));
@@ -61,10 +99,9 @@ function BundleRow({ bundle, models, readOnly, onChange, onRemove }: {
   ];
   return (
     <Group gap="xs" align="flex-start" wrap="nowrap">
-      <TextInput size="xs" w={200} disabled={readOnly} aria-label="Имя связки" value={bundle.name}
-        onChange={(e) => onChange({ ...bundle, name: e.currentTarget.value })} />
+      <BundleName name={bundle.name} readOnly={readOnly} onRename={(name) => onChange({ name })} />
       <MultiSelect size="xs" style={{ flex: 1 }} maw={640} searchable disabled={readOnly} aria-label="Модели связки" placeholder="Модели"
-        data={data} value={bundle.modelKeys} onChange={(keys) => onChange({ ...bundle, modelKeys: keys })} />
+        data={data} value={bundle.modelKeys} onChange={(keys) => onChange({ modelKeys: keys })} />
       {!readOnly && (
         <ActionIcon variant="subtle" color="gray" aria-label="Удалить связку" onClick={onRemove}>
           <IconTrash size={14} />
@@ -139,7 +176,7 @@ export function ExclusionsTab({ config, models, readOnly, onChange }: { config: 
       <Text size="sm" c="dimmed">Модели одной связки друг с другом не проверяются; с остальными моделями — как обычно.</Text>
       {bundlesOf(config).map((b) => (
         <BundleRow key={b.id} bundle={b} models={models} readOnly={readOnly}
-          onChange={(next) => onChange((c) => replaceBundle(c, b.id, next))}
+          onChange={(patch) => onChange((c) => patchBundle(c, b.id, patch))}
           onRemove={() => onChange((c) => removeBundle(c, b.id))} />
       ))}
       {!readOnly && (

@@ -93,8 +93,9 @@ export function addBundle(config: ClashConfig): ClashConfig {
   return { ...config, modelBundles: [...bundles, { id: newId(), name: `Связка ${number}`, modelKeys: [] }] };
 }
 
-export const replaceBundle = (config: ClashConfig, id: string, bundle: ModelBundle): ClashConfig =>
-  ({ ...config, modelBundles: bundlesOf(config).map((b) => (b.id === id ? bundle : b)) });
+/** Меняет в связке только переданные поля: имя и модели правятся независимо. */
+export const patchBundle = (config: ClashConfig, id: string, patch: Partial<ModelBundle>): ClashConfig =>
+  ({ ...config, modelBundles: bundlesOf(config).map((b) => (b.id === id ? { ...b, ...patch } : b)) });
 
 export const removeBundle = (config: ClashConfig, id: string): ClashConfig => ({ ...config, modelBundles: bundlesOf(config).filter((b) => b.id !== id) });
 

@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { addBundle, bundlesOf, emptyConfig, removeBundle, replaceBundle, type ClashConfig, type ModelBundle } from './clashConfig';
+import { addBundle, bundlesOf, emptyConfig, patchBundle, removeBundle, type ClashConfig, type ModelBundle } from './clashConfig';
 import { bundleKey, mergeDraft, takeTheirs } from './draftMerge';
 
 const parking: ModelBundle = { id: 'aaaaaaaa-0000-4000-8000-000000000001', name: 'Паркинг', modelKeys: ['ar-p', 'kr-p'] };
 const podium: ModelBundle = { id: 'aaaaaaaa-0000-4000-8000-000000000002', name: 'Стилобат', modelKeys: ['ar-s'] };
 const base: ClashConfig = { ...emptyConfig(), modelBundles: [parking, podium] };
-const edit = (config: ClashConfig, bundle: ModelBundle): ClashConfig => replaceBundle(config, bundle.id, bundle);
+const edit = (config: ClashConfig, bundle: ModelBundle): ClashConfig => patchBundle(config, bundle.id, bundle);
 
 describe('modelBundles', () => {
   it('modelBundles_missingField_readsEmpty', () => {
