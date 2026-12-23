@@ -30,6 +30,10 @@ public sealed class AgentRegistry(IHubContext<AgentHub, IAgentClient> hub)
 
     public bool IsConnected(Guid agentId) => _connections.ContainsKey(agentId);
 
+    /// <summary>Это соединение — нынешнее соединение агента, а не вытесненное или разорванное.</summary>
+    public bool IsCurrent(Guid agentId, string connectionId) =>
+        _connections.TryGetValue(agentId, out var current) && current.Context.ConnectionId == connectionId;
+
     public IReadOnlyList<Guid> Online() => _connections.Keys.ToList();
 
     public IAgentClient? Client(Guid agentId) =>

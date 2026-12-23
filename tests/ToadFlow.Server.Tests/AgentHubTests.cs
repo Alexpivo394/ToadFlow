@@ -152,6 +152,22 @@ public class AgentHubTests : ServerTest
     }
 
     [Test]
+    [Arguments(false, AgentState.Online)]
+    [Arguments(true, AgentState.Draining)]
+    public async Task Heartbeat_MarkedOfflineWhileConnected_RestoresState(bool draining, AgentState expected)
+    {
+        var viewer = await ClientAsync(UserRole.Viewer);
+        await using var agent = await FakeAgent.RegisterAsync(Server, await AdminAsync());
+        await agent.ConnectAsync();
+        // Связь есть, а отметка «не в сети» осталась: приветствие после переподключения не дошло, пока база не отвечала.
+        await DbAsync(db => db.Agents.ExecuteUpdateAsync(a => a.SetProperty(x => x.State, AgentState.Offline).SetProperty(x => x.IsDraining, draining)));
+
+        await agent.HeartbeatAsync();
+
+        (await viewer.GetJsonAsync<AgentView[]>("/api/agents")).Single().State.ShouldBe(expected);
+    }
+
+    [Test]
     public async Task Heartbeat_ShowsInstancesInAgentList()
     {
         var viewer = await ClientAsync(UserRole.Viewer);

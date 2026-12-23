@@ -65,6 +65,7 @@ public sealed class AgentHub(ToadFlowDb db, AgentRegistry registry, ISettingsSto
             .SetProperty(x => x.CpuPercent, beat.CpuPercent)
             .SetProperty(x => x.RamUsedMb, beat.RamUsedMb)
             .SetProperty(x => x.LastSeenAt, now));
+        await RestorePresenceAsync();
 
         var held = beat.Instances.Where(i => i.JobId is not null).Select(i => i.JobId!.Value).ToList();
         if (held.Count > 0)
@@ -81,6 +82,22 @@ public sealed class AgentHub(ToadFlowDb db, AgentRegistry registry, ISettingsSto
         }
 
         events.Publish(new AgentStatusReceived(Actor.System, AgentId));
+    }
+
+    /// <summary>
+    ///     Агент на связи, а помечен «не в сети»: отметку снимает приветствие, и если оно не дошло (база не отвечала), она осталась бы до
+    ///     перезапуска агента. Сигнал вытесненного соединения отметку не снимает.
+    /// </summary>
+    private async Task RestorePresenceAsync()
+    {
+        if (!registry.IsCurrent(AgentId, Context.ConnectionId)) return;
+
+        var restored = await db.Agents.Where(a => a.Id == AgentId && a.State == AgentState.Offline)
+            .ExecuteUpdateAsync(a => a.SetProperty(x => x.State, x => x.IsDraining ? AgentState.Draining : AgentState.Online));
+        if (restored == 0) return;
+
+        var agent = await db.Agents.AsNoTracking().SingleAsync(a => a.Id == AgentId);
+        events.Publish(new AgentWentOnline(AgentActor(agent), agent.Id, agent.MachineName));
     }
 
     public Task<JobAssignmentDto?> RequestJob(JobRequestDto request) => jobs.ClaimAsync(AgentId, request);
