@@ -26,3 +26,11 @@ export function formatMemory(mb: number | null | undefined): string {
   if (mb == null) return '—';
   return mb >= 1024 ? `${Math.round(mb / 1024)} ГБ` : `${mb} МБ`;
 }
+
+const number = (value: number, digits: number) => value.toLocaleString('ru-RU', { maximumFractionDigits: digits });
+
+/** Проценты: «18 %». */
+export const formatPercent = (value: number | null | undefined) => (value == null ? '—' : `${number(value, 0)} %`);
+
+/** Задержка диска: «0,4 мс», «12 мс». */
+export const formatLatency = (ms: number | null | undefined) => (ms == null ? '—' : `${number(ms, ms < 10 ? 1 : 0)} мс`);

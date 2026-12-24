@@ -179,4 +179,142 @@ export interface PersonView {
 
 export interface UsageSettings {
   retentionMonths: number;
+  /** Когда писать о серверах Revit в «Требует внимания». */
+  serverSilentMinutes: number;
+  serverLowDiskPercent: number;
+  serverLowDiskGb: number;
+  serverLockMinutes: number;
+}
+
+// Серверы Revit
+
+export interface ServerDisk {
+  drive: string;
+  totalBytes: number;
+  freeBytes: number;
+}
+
+export interface ServerRow {
+  id: string;
+  name: string;
+  years: number[];
+  online: boolean;
+  disabled: boolean;
+  lastSeenAt: string | null;
+  agentVersion: string;
+  outdated: boolean;
+  peopleNow: number | null;
+  cpu: number | null;
+  diskLatencyMs: number | null;
+  disks: ServerDisk[];
+  syncs: number;
+}
+
+export interface ServerCard {
+  server: ServerRow;
+  os: string | null;
+  cpu: string | null;
+  cores: number | null;
+  ramMb: number | null;
+  logBytes: number | null;
+  infoAt: string | null;
+  services: { name: string; year: number | null; running: boolean }[];
+  collectors: { name: string; year: number | null; ok: boolean; message: string | null }[];
+  syncMedianMs: number | null;
+  /** Доля времени синхронизаций, когда работал сам сервер. */
+  syncServerShare: number | null;
+  redos: number;
+  stalls: number;
+  locks: number;
+  methods: { name: string; count: number; totalMs: number; maxMs: number }[];
+}
+
+/** Точка графика; null — данных за промежуток нет. */
+export interface ServerLoadPoint {
+  at: string;
+  cpu: number | null;
+  cpuMax: number | null;
+  ramUsedMb: number | null;
+  w3wpMb: number | null;
+  netIn: number | null;
+  netOut: number | null;
+  diskLatencyMs: number | null;
+  calls: number | null;
+  people: number | null;
+  waitMs: number;
+}
+
+export interface ServerLoadView {
+  stepMinutes: number;
+  points: ServerLoadPoint[];
+}
+
+export type ServerOperationKind = 'Sync' | 'Reload' | 'Download' | 'Upload' | 'Stall';
+
+/** Человек операции; id нет — ToadTools на этой машине не входил, имя — из лога Revit Server. */
+export interface ServerPerson {
+  id: string | null;
+  name: string;
+}
+
+export interface ServerOperation {
+  id: string;
+  kind: ServerOperationKind;
+  year: number;
+  startedAt: string;
+  durationMs: number;
+  serverMs: number;
+  calls: number;
+  person: ServerPerson;
+  machine: UsageMachineRef;
+  modelGuid: string;
+  modelPath: string | null;
+  outcome: 'Succeeded' | 'Abandoned';
+  redos: number;
+  redoMs: number;
+  redoPerson: ServerPerson | null;
+  method: string | null;
+}
+
+export interface ServerModel {
+  guid: string;
+  year: number;
+  path: string;
+  sizeBytes: number;
+  growthBytes: number | null;
+  versions: number;
+  syncs: number;
+  authors: string[];
+  modifiedAt: string | null;
+  deletedAt: string | null;
+}
+
+export interface ServerLock {
+  year: number;
+  path: string;
+  user: string | null;
+  since: string;
+  seenAt: string;
+}
+
+export interface ServerError {
+  year: number;
+  source: string;
+  kind: string;
+  count: number;
+  lastAt: string;
+  text: string | null;
+}
+
+export type ServerReason = 'Stall' | 'Redo' | 'ServerBusy' | 'HighLoad' | 'Elsewhere';
+
+/** Что было на сервере Revit во время ожидания человека. */
+export interface ServerCase {
+  state: 'NoServer' | 'NoData' | 'NoOperation' | 'Found';
+  server: { id: string; name: string } | null;
+  operation: ServerOperation | null;
+  load: { cpu: number | null; cpuMax: number | null; diskLatencyMs: number | null; people: number | null } | null;
+  stalls: ServerOperation[];
+  others: ServerOperation[];
+  reasons: ServerReason[];
 }

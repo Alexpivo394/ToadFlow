@@ -14,6 +14,8 @@ const MachinePage = lazy(() => import('../pages/usage/MachinePage').then((m) => 
 const ServicePage = lazy(() => import('../pages/usage/ServicePage').then((m) => ({ default: m.ServicePage })));
 const CoveragePage = lazy(() => import('../pages/usage/CoveragePage').then((m) => ({ default: m.CoveragePage })));
 const PersonPage = lazy(() => import('../pages/usage/PersonPage').then((m) => ({ default: m.PersonPage })));
+const ServersPage = lazy(() => import('../pages/usage/ServersPage').then((m) => ({ default: m.ServersPage })));
+const ServerPage = lazy(() => import('../pages/usage/ServerPage').then((m) => ({ default: m.ServerPage })));
 const SettingsPage = lazy(() => import('../pages/usage/SettingsPage').then((m) => ({ default: m.SettingsPage })));
 
 /** Страница «Аналитики»: от Наблюдателя, проектировщику — переход на главную. */
@@ -31,6 +33,7 @@ export const usageSpace: Space = {
     { to: '/usage/waits', label: t.usage.waits, section: 'work' },
     { to: '/usage/tools', label: t.usage.tools, section: 'work' },
     { to: '/usage/machines', label: t.usage.machines, section: 'work' },
+    { to: '/usage/servers', label: t.usage.servers, section: 'work' },
     { to: '/usage/service', label: t.usage.service, section: 'work' },
     { to: '/usage/coverage', label: t.usage.coverage, section: 'work' },
     { to: '/usage/settings', label: t.usage.settings, section: 'setup' },
@@ -43,6 +46,8 @@ export const usageSpace: Space = {
       <Route path="tools/:source/:commandId" element={<RoleOnly role="Viewer"><ToolPage /></RoleOnly>} />
       <Route path="machines" element={viewer(t.usage.machines, <MachinesPage />)} />
       <Route path="machines/:key" element={<RoleOnly role="Viewer"><MachinePage /></RoleOnly>} />
+      <Route path="servers" element={viewer(t.usage.servers, <ServersPage />)} />
+      <Route path="servers/:id" element={<RoleOnly role="Viewer"><ServerPage /></RoleOnly>} />
       <Route path="service" element={viewer(t.usage.service, <ServicePage />)} />
       <Route path="coverage" element={viewer(t.usage.coverage, <CoveragePage />)} />
       <Route path="people/:id" element={<RoleOnly role="Viewer"><PersonPage /></RoleOnly>} />

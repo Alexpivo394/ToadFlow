@@ -6,14 +6,16 @@ import { SettingsPage } from './SettingsPage';
 
 const user = (role: string) => ({ id: 'u1', login: role.toLowerCase(), displayName: role, role, isDisabled: false, lastLoginAt: null, disciplines: [] });
 
+const defaults = { retentionMonths: 13, serverSilentMinutes: 10, serverLowDiskPercent: 11, serverLowDiskGb: 12, serverLockMinutes: 30 };
+
 function render(role: string) {
   const saved: unknown[] = [];
   renderUi(<AuthProvider><SettingsPage /></AuthProvider>, {
     '/api/auth/me': user(role),
-    '/api/usage/settings': { retentionMonths: 13 },
+    '/api/usage/settings': defaults,
     'PUT /api/usage/settings': (_url: string, init?: RequestInit) => {
       saved.push(JSON.parse(String(init?.body)));
-      return { retentionMonths: 24 };
+      return { ...defaults, retentionMonths: 24 };
     },
   });
   return saved;
@@ -30,7 +32,7 @@ describe('usage SettingsPage', () => {
     expect(screen.queryByRole('button', { name: 'Сохранить' })).toBeNull();
   });
 
-  it('administrator saves a new retention', async () => {
+  it('administrator saves a new retention and keeps the server limits', async () => {
     const saved = render('Admin');
     await screen.findByRole('button', { name: 'Сохранить' });
 
@@ -39,7 +41,7 @@ describe('usage SettingsPage', () => {
     fireEvent.blur(field);
     fireEvent.click(screen.getByRole('button', { name: 'Сохранить' }));
 
-    await waitFor(() => expect(saved).toEqual([{ retentionMonths: 24 }]));
+    await waitFor(() => expect(saved).toEqual([{ ...defaults, retentionMonths: 24 }]));
   });
 
   it('out of range is shown and cannot be saved', async () => {

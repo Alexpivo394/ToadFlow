@@ -122,7 +122,7 @@ describe('usage space', () => {
     renderUi(<AuthProvider><Probe /></AuthProvider>, { '/api/auth/me': user('Viewer'), '/api/modules': withUsage() });
     const items = (await screen.findAllByRole('listitem')).map((item) => item.textContent);
 
-    expect(items).toContain('usage: /usage,/usage/waits,/usage/tools,/usage/machines,/usage/service,/usage/coverage,/usage/settings');
+    expect(items).toContain('usage: /usage,/usage/waits,/usage/tools,/usage/machines,/usage/servers,/usage/service,/usage/coverage,/usage/settings');
   });
 
   it('designer does not see analytics', async () => {

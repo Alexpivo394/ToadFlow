@@ -1,7 +1,7 @@
 import { useCallback, useMemo } from 'react';
 import { useSearchParams } from 'react-router';
 
-export type UsagePeriod = '7d' | '30d' | '90d' | 'custom';
+export type UsagePeriod = '2d' | '7d' | '30d' | '90d' | 'custom';
 
 /** Фильтр экранов «Аналитики»; живёт в адресе — ссылкой можно поделиться. */
 export interface UsageFilter {
@@ -15,9 +15,9 @@ export interface UsageFilter {
   revitYear?: string;
 }
 
-const periods: UsagePeriod[] = ['7d', '30d', '90d', 'custom'];
+const periods: UsagePeriod[] = ['2d', '7d', '30d', '90d', 'custom'];
 const keys = ['from', 'to', 'discipline', 'user', 'machine', 'revitYear'] as const;
-const days: Record<Exclude<UsagePeriod, 'custom'>, number> = { '7d': 7, '30d': 30, '90d': 90 };
+const days: Record<Exclude<UsagePeriod, 'custom'>, number> = { '2d': 2, '7d': 7, '30d': 30, '90d': 90 };
 
 export function readFilter(params: URLSearchParams): UsageFilter {
   const period = params.get('period') as UsagePeriod | null;
