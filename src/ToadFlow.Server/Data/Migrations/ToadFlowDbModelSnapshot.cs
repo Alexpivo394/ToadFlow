@@ -3674,6 +3674,597 @@ namespace ToadFlow.Server.Data.Migrations
                     b.ToTable("usage_web_days", (string)null);
                 });
 
+            modelBuilder.Entity("ToadFlow.Server.Usage.RevitServers.RsCode", b =>
+                {
+                    b.Property<string>("Code")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("code");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid>("CreatedByUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("created_by_user_id");
+
+                    b.Property<DateTimeOffset>("ExpiresAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("expires_at");
+
+                    b.Property<DateTimeOffset?>("UsedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("used_at");
+
+                    b.Property<Guid?>("UsedByServerId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("used_by_server_id");
+
+                    b.HasKey("Code")
+                        .HasName("pk_usage_rs_codes");
+
+                    b.ToTable("usage_rs_codes", (string)null);
+                });
+
+            modelBuilder.Entity("ToadFlow.Server.Usage.RevitServers.RsError", b =>
+                {
+                    b.Property<Guid>("ServerId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("server_id");
+
+                    b.Property<int>("Year")
+                        .HasColumnType("integer")
+                        .HasColumnName("year");
+
+                    b.Property<string>("Source")
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("source");
+
+                    b.Property<string>("Kind")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("kind");
+
+                    b.Property<DateTimeOffset>("At")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("at");
+
+                    b.Property<int>("Count")
+                        .HasColumnType("integer")
+                        .HasColumnName("count");
+
+                    b.Property<string>("Text")
+                        .HasColumnType("text")
+                        .HasColumnName("text");
+
+                    b.HasKey("ServerId", "Year", "Source", "Kind", "At")
+                        .HasName("pk_usage_rs_errors");
+
+                    b.HasIndex("ServerId", "At")
+                        .HasDatabaseName("ix_usage_rs_errors_server_id_at");
+
+                    b.ToTable("usage_rs_errors", (string)null);
+                });
+
+            modelBuilder.Entity("ToadFlow.Server.Usage.RevitServers.RsHour", b =>
+                {
+                    b.Property<Guid>("ServerId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("server_id");
+
+                    b.Property<int>("Year")
+                        .HasColumnType("integer")
+                        .HasColumnName("year");
+
+                    b.Property<DateTimeOffset>("At")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("at");
+
+                    b.Property<long?>("CallMs")
+                        .HasColumnType("bigint")
+                        .HasColumnName("call_ms");
+
+                    b.Property<int?>("Calls")
+                        .HasColumnType("integer")
+                        .HasColumnName("calls");
+
+                    b.Property<double?>("Cpu")
+                        .HasColumnType("double precision")
+                        .HasColumnName("cpu");
+
+                    b.Property<double?>("CpuMax")
+                        .HasColumnType("double precision")
+                        .HasColumnName("cpu_max");
+
+                    b.Property<double?>("DiskLatencyMs")
+                        .HasColumnType("double precision")
+                        .HasColumnName("disk_latency_ms");
+
+                    b.Property<string>("DisksJson")
+                        .HasColumnType("jsonb")
+                        .HasColumnName("disks");
+
+                    b.Property<long?>("DownloadMs")
+                        .HasColumnType("bigint")
+                        .HasColumnName("download_ms");
+
+                    b.Property<int?>("Downloads")
+                        .HasColumnType("integer")
+                        .HasColumnName("downloads");
+
+                    b.Property<string>("KindsJson")
+                        .HasColumnType("jsonb")
+                        .HasColumnName("kinds");
+
+                    b.Property<int?>("LockBusy")
+                        .HasColumnType("integer")
+                        .HasColumnName("lock_busy");
+
+                    b.Property<int?>("Machines")
+                        .HasColumnType("integer")
+                        .HasColumnName("machines");
+
+                    b.Property<int?>("MaxCallMs")
+                        .HasColumnType("integer")
+                        .HasColumnName("max_call_ms");
+
+                    b.Property<int?>("Models")
+                        .HasColumnType("integer")
+                        .HasColumnName("models");
+
+                    b.Property<long?>("NetIn")
+                        .HasColumnType("bigint")
+                        .HasColumnName("net_in");
+
+                    b.Property<long?>("NetOut")
+                        .HasColumnType("bigint")
+                        .HasColumnName("net_out");
+
+                    b.Property<int?>("People")
+                        .HasColumnType("integer")
+                        .HasColumnName("people");
+
+                    b.Property<int?>("RamUsedMb")
+                        .HasColumnType("integer")
+                        .HasColumnName("ram_used_mb");
+
+                    b.Property<int?>("W3wpMb")
+                        .HasColumnType("integer")
+                        .HasColumnName("w3wp_mb");
+
+                    b.HasKey("ServerId", "Year", "At")
+                        .HasName("pk_usage_rs_hours");
+
+                    b.HasIndex("At")
+                        .HasDatabaseName("ix_usage_rs_hours_at");
+
+                    b.ToTable("usage_rs_hours", (string)null);
+                });
+
+            modelBuilder.Entity("ToadFlow.Server.Usage.RevitServers.RsLock", b =>
+                {
+                    b.Property<Guid>("ServerId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("server_id");
+
+                    b.Property<int>("Year")
+                        .HasColumnType("integer")
+                        .HasColumnName("year");
+
+                    b.Property<string>("Path")
+                        .HasColumnType("text")
+                        .HasColumnName("path");
+
+                    b.Property<Guid?>("Guid")
+                        .HasColumnType("uuid")
+                        .HasColumnName("guid");
+
+                    b.Property<DateTimeOffset>("SeenAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("seen_at");
+
+                    b.Property<DateTimeOffset>("Since")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("since");
+
+                    b.Property<string>("UserName")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("user_name");
+
+                    b.HasKey("ServerId", "Year", "Path")
+                        .HasName("pk_usage_rs_locks");
+
+                    b.ToTable("usage_rs_locks", (string)null);
+                });
+
+            modelBuilder.Entity("ToadFlow.Server.Usage.RevitServers.RsMinute", b =>
+                {
+                    b.Property<Guid>("ServerId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("server_id");
+
+                    b.Property<int>("Year")
+                        .HasColumnType("integer")
+                        .HasColumnName("year");
+
+                    b.Property<DateTimeOffset>("At")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("at");
+
+                    b.Property<long?>("CallMs")
+                        .HasColumnType("bigint")
+                        .HasColumnName("call_ms");
+
+                    b.Property<int?>("Calls")
+                        .HasColumnType("integer")
+                        .HasColumnName("calls");
+
+                    b.Property<double?>("Cpu")
+                        .HasColumnType("double precision")
+                        .HasColumnName("cpu");
+
+                    b.Property<double?>("CpuMax")
+                        .HasColumnType("double precision")
+                        .HasColumnName("cpu_max");
+
+                    b.Property<double?>("DiskLatencyMs")
+                        .HasColumnType("double precision")
+                        .HasColumnName("disk_latency_ms");
+
+                    b.Property<string>("DisksJson")
+                        .HasColumnType("jsonb")
+                        .HasColumnName("disks");
+
+                    b.Property<long?>("DownloadMs")
+                        .HasColumnType("bigint")
+                        .HasColumnName("download_ms");
+
+                    b.Property<int?>("Downloads")
+                        .HasColumnType("integer")
+                        .HasColumnName("downloads");
+
+                    b.Property<string>("KindsJson")
+                        .HasColumnType("jsonb")
+                        .HasColumnName("kinds");
+
+                    b.Property<int?>("LockBusy")
+                        .HasColumnType("integer")
+                        .HasColumnName("lock_busy");
+
+                    b.Property<int?>("Machines")
+                        .HasColumnType("integer")
+                        .HasColumnName("machines");
+
+                    b.Property<int?>("MaxCallMs")
+                        .HasColumnType("integer")
+                        .HasColumnName("max_call_ms");
+
+                    b.Property<int?>("Models")
+                        .HasColumnType("integer")
+                        .HasColumnName("models");
+
+                    b.Property<long?>("NetIn")
+                        .HasColumnType("bigint")
+                        .HasColumnName("net_in");
+
+                    b.Property<long?>("NetOut")
+                        .HasColumnType("bigint")
+                        .HasColumnName("net_out");
+
+                    b.Property<int?>("People")
+                        .HasColumnType("integer")
+                        .HasColumnName("people");
+
+                    b.Property<int?>("RamUsedMb")
+                        .HasColumnType("integer")
+                        .HasColumnName("ram_used_mb");
+
+                    b.Property<int?>("W3wpMb")
+                        .HasColumnType("integer")
+                        .HasColumnName("w3wp_mb");
+
+                    b.HasKey("ServerId", "Year", "At")
+                        .HasName("pk_usage_rs_minutes");
+
+                    b.HasIndex("At")
+                        .HasDatabaseName("ix_usage_rs_minutes_at");
+
+                    b.ToTable("usage_rs_minutes", (string)null);
+                });
+
+            modelBuilder.Entity("ToadFlow.Server.Usage.RevitServers.RsModelDay", b =>
+                {
+                    b.Property<Guid>("ServerId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("server_id");
+
+                    b.Property<int>("Year")
+                        .HasColumnType("integer")
+                        .HasColumnName("year");
+
+                    b.Property<Guid>("Guid")
+                        .HasColumnType("uuid")
+                        .HasColumnName("guid");
+
+                    b.Property<DateOnly>("Day")
+                        .HasColumnType("date")
+                        .HasColumnName("day");
+
+                    b.PrimitiveCollection<string[]>("Authors")
+                        .IsRequired()
+                        .HasColumnType("text[]")
+                        .HasColumnName("authors");
+
+                    b.Property<long>("SizeBytes")
+                        .HasColumnType("bigint")
+                        .HasColumnName("size_bytes");
+
+                    b.Property<int>("Versions")
+                        .HasColumnType("integer")
+                        .HasColumnName("versions");
+
+                    b.HasKey("ServerId", "Year", "Guid", "Day")
+                        .HasName("pk_usage_rs_model_days");
+
+                    b.HasIndex("ServerId", "Day")
+                        .HasDatabaseName("ix_usage_rs_model_days_server_id_day");
+
+                    b.ToTable("usage_rs_model_days", (string)null);
+                });
+
+            modelBuilder.Entity("ToadFlow.Server.Usage.RevitServers.RsModelRow", b =>
+                {
+                    b.Property<Guid>("ServerId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("server_id");
+
+                    b.Property<int>("Year")
+                        .HasColumnType("integer")
+                        .HasColumnName("year");
+
+                    b.Property<Guid>("Guid")
+                        .HasColumnType("uuid")
+                        .HasColumnName("guid");
+
+                    b.Property<DateTimeOffset?>("DeletedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("deleted_at");
+
+                    b.Property<DateTimeOffset?>("ModifiedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("modified_at");
+
+                    b.Property<string>("Path")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("path");
+
+                    b.Property<string>("PathKey")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("path_key");
+
+                    b.Property<DateTimeOffset>("SeenAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("seen_at");
+
+                    b.Property<long>("SizeBytes")
+                        .HasColumnType("bigint")
+                        .HasColumnName("size_bytes");
+
+                    b.HasKey("ServerId", "Year", "Guid")
+                        .HasName("pk_usage_rs_models");
+
+                    b.HasIndex("ServerId", "PathKey")
+                        .HasDatabaseName("ix_usage_rs_models_server_id_path_key");
+
+                    b.ToTable("usage_rs_models", (string)null);
+                });
+
+            modelBuilder.Entity("ToadFlow.Server.Usage.RevitServers.RsOperation", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<int>("Calls")
+                        .HasColumnType("integer")
+                        .HasColumnName("calls");
+
+                    b.Property<DateTimeOffset>("EndedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("ended_at");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasColumnName("kind");
+
+                    b.Property<string>("MachineKey")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("machine_key");
+
+                    b.Property<string>("MachineName")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("machine_name");
+
+                    b.Property<string>("Method")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("method");
+
+                    b.Property<Guid>("ModelGuid")
+                        .HasColumnType("uuid")
+                        .HasColumnName("model_guid");
+
+                    b.Property<string>("Outcome")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasColumnName("outcome");
+
+                    b.Property<string>("RedoMachineKey")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("redo_machine_key");
+
+                    b.Property<long>("RedoMs")
+                        .HasColumnType("bigint")
+                        .HasColumnName("redo_ms");
+
+                    b.Property<string>("RedoUserName")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("redo_user_name");
+
+                    b.Property<int>("Redos")
+                        .HasColumnType("integer")
+                        .HasColumnName("redos");
+
+                    b.Property<Guid>("ServerId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("server_id");
+
+                    b.Property<long>("ServerMs")
+                        .HasColumnType("bigint")
+                        .HasColumnName("server_ms");
+
+                    b.Property<DateTimeOffset>("StartedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("started_at");
+
+                    b.Property<string>("UserName")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("user_name");
+
+                    b.Property<int>("Year")
+                        .HasColumnType("integer")
+                        .HasColumnName("year");
+
+                    b.HasKey("Id")
+                        .HasName("pk_usage_rs_operations");
+
+                    b.HasIndex("MachineKey", "StartedAt")
+                        .HasDatabaseName("ix_usage_rs_operations_machine_key_started_at");
+
+                    b.HasIndex("ServerId", "StartedAt")
+                        .HasDatabaseName("ix_usage_rs_operations_server_id_started_at");
+
+                    b.HasIndex("ServerId", "ModelGuid", "StartedAt")
+                        .HasDatabaseName("ix_usage_rs_operations_server_id_model_guid_started_at");
+
+                    b.ToTable("usage_rs_operations", (string)null);
+                });
+
+            modelBuilder.Entity("ToadFlow.Server.Usage.RevitServers.RsServer", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.PrimitiveCollection<string[]>("Addresses")
+                        .IsRequired()
+                        .HasColumnType("text[]")
+                        .HasColumnName("addresses");
+
+                    b.Property<string>("AgentVersion")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("agent_version");
+
+                    b.Property<string>("CollectorsJson")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("collectors");
+
+                    b.Property<int?>("Cores")
+                        .HasColumnType("integer")
+                        .HasColumnName("cores");
+
+                    b.Property<string>("Cpu")
+                        .HasColumnType("text")
+                        .HasColumnName("cpu");
+
+                    b.Property<string>("DisksJson")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("disks");
+
+                    b.Property<DateTimeOffset?>("InfoAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("info_at");
+
+                    b.Property<bool>("IsDisabled")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_disabled");
+
+                    b.Property<string>("KeyHash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("key_hash");
+
+                    b.Property<DateTimeOffset?>("LastSeenAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("last_seen_at");
+
+                    b.Property<long?>("LogBytes")
+                        .HasColumnType("bigint")
+                        .HasColumnName("log_bytes");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("name");
+
+                    b.Property<string>("NameKey")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("name_key");
+
+                    b.Property<string>("Os")
+                        .HasColumnType("text")
+                        .HasColumnName("os");
+
+                    b.Property<int?>("RamMb")
+                        .HasColumnType("integer")
+                        .HasColumnName("ram_mb");
+
+                    b.Property<DateTimeOffset>("RegisteredAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("registered_at");
+
+                    b.Property<string>("ServicesJson")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("services");
+
+                    b.PrimitiveCollection<int[]>("Years")
+                        .IsRequired()
+                        .HasColumnType("integer[]")
+                        .HasColumnName("years");
+
+                    b.HasKey("Id")
+                        .HasName("pk_usage_rs_servers");
+
+                    b.HasIndex("NameKey")
+                        .IsUnique()
+                        .HasDatabaseName("ix_usage_rs_servers_name_key");
+
+                    b.ToTable("usage_rs_servers", (string)null);
+                });
+
             modelBuilder.Entity("ToadFlow.Server.Auth.RefreshToken", b =>
                 {
                     b.HasOne("ToadFlow.Server.Data.Entities.User", null)
@@ -4001,6 +4592,76 @@ namespace ToadFlow.Server.Data.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_schedule_followers_users_user_id");
+                });
+
+            modelBuilder.Entity("ToadFlow.Server.Usage.RevitServers.RsError", b =>
+                {
+                    b.HasOne("ToadFlow.Server.Usage.RevitServers.RsServer", null)
+                        .WithMany()
+                        .HasForeignKey("ServerId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_usage_rs_errors_usage_rs_servers_server_id");
+                });
+
+            modelBuilder.Entity("ToadFlow.Server.Usage.RevitServers.RsHour", b =>
+                {
+                    b.HasOne("ToadFlow.Server.Usage.RevitServers.RsServer", null)
+                        .WithMany()
+                        .HasForeignKey("ServerId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_usage_rs_hours_usage_rs_servers_server_id");
+                });
+
+            modelBuilder.Entity("ToadFlow.Server.Usage.RevitServers.RsLock", b =>
+                {
+                    b.HasOne("ToadFlow.Server.Usage.RevitServers.RsServer", null)
+                        .WithMany()
+                        .HasForeignKey("ServerId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_usage_rs_locks_usage_rs_servers_server_id");
+                });
+
+            modelBuilder.Entity("ToadFlow.Server.Usage.RevitServers.RsMinute", b =>
+                {
+                    b.HasOne("ToadFlow.Server.Usage.RevitServers.RsServer", null)
+                        .WithMany()
+                        .HasForeignKey("ServerId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_usage_rs_minutes_usage_rs_servers_server_id");
+                });
+
+            modelBuilder.Entity("ToadFlow.Server.Usage.RevitServers.RsModelDay", b =>
+                {
+                    b.HasOne("ToadFlow.Server.Usage.RevitServers.RsServer", null)
+                        .WithMany()
+                        .HasForeignKey("ServerId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_usage_rs_model_days_usage_rs_servers_server_id");
+                });
+
+            modelBuilder.Entity("ToadFlow.Server.Usage.RevitServers.RsModelRow", b =>
+                {
+                    b.HasOne("ToadFlow.Server.Usage.RevitServers.RsServer", null)
+                        .WithMany()
+                        .HasForeignKey("ServerId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_usage_rs_models_usage_rs_servers_server_id");
+                });
+
+            modelBuilder.Entity("ToadFlow.Server.Usage.RevitServers.RsOperation", b =>
+                {
+                    b.HasOne("ToadFlow.Server.Usage.RevitServers.RsServer", null)
+                        .WithMany()
+                        .HasForeignKey("ServerId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_usage_rs_operations_usage_rs_servers_server_id");
                 });
 
             modelBuilder.Entity("ToadFlow.Server.Loi.Analytics.LoiCheck", b =>

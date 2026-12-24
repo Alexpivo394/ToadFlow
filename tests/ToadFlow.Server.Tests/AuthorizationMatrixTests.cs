@@ -13,7 +13,8 @@ namespace ToadFlow.Server.Tests;
 /// <summary>Наблюдатель ничего не меняет, кроме отработки коллизий: остальные изменяющие маршруты API ему запрещены. Новые маршруты попадают сюда сами.</summary>
 public class AuthorizationMatrixTests : ServerTest
 {
-    private static readonly string[] Open = ["/api/auth/login", "/api/auth/refresh", "/api/auth/logout", "/api/auth/register", "/api/agents/register"];
+    private static readonly string[] Open = ["/api/auth/login", "/api/auth/refresh", "/api/auth/logout", "/api/auth/register", "/api/agents/register", "/api/agents/check-code",
+        "/api/revit-server-agent/register", "/api/revit-server-agent/check-code"];
 
     /// <summary>
     ///     Доступно и наблюдателю: свой профиль, своя отметка захода в «Мои коллизии», свои токены доступа и предпросмотры разбора имён и
@@ -62,12 +63,16 @@ public class AuthorizationMatrixTests : ServerTest
             var response = await viewer.SendAsync(request);
             // Маршруты агентов и движка пускают только по своему ключу: пользователя они не узнают вовсе (401), а не запрещают (403).
             var rejected = response.StatusCode == HttpStatusCode.Forbidden
-                           || ((path.StartsWith("/api/agent/") || path.StartsWith("/api/engine/")) && response.StatusCode == HttpStatusCode.Unauthorized);
+                           || (External(path) && response.StatusCode == HttpStatusCode.Unauthorized);
             if (!rejected) allowed.Add($"{method} {path} → {(int)response.StatusCode}");
         }
 
         allowed.ShouldBeEmpty();
     }
+
+    /// <summary>Маршруты со своим ключом: агенты фермы, движок коллизий, агенты Revit Server.</summary>
+    private static bool External(string path) =>
+        path.StartsWith("/api/agent/") || path.StartsWith("/api/engine/") || path.StartsWith("/api/revit-server-agent/");
 
     /// <summary>Политики, которых нет у проектировщика: маршрут с любой из них ему закрыт.</summary>
     private static readonly string[] Staff = [Policies.Viewer, Policies.Operator, Policies.Admin];
@@ -89,7 +94,7 @@ public class AuthorizationMatrixTests : ServerTest
             .Distinct()
             .ToList();
 
-        var members = routes.Where(route => !route.staff && !route.path.StartsWith("/api/agent/") && !route.path.StartsWith("/api/engine/"))
+        var members = routes.Where(route => !route.staff && !External(route.path))
             .Select(route => $"{route.method} {route.path}").ToList();
         members.ShouldContain("GET /api/clash/collisions/{id:guid}");
         members.ShouldContain("GET /api/clash/collisions/{id:guid}/image");
@@ -146,7 +151,7 @@ public class AuthorizationMatrixTests : ServerTest
             if (method is "POST" or "PUT" or "DELETE") request.Content = new StringContent("{}", Encoding.UTF8, "application/json");
 
             var response = await designer.SendAsync(request);
-            var external = path.StartsWith("/api/agent/") || path.StartsWith("/api/engine/");
+            var external = External(path);
             var rejected = response.StatusCode == HttpStatusCode.Forbidden || (external && response.StatusCode == HttpStatusCode.Unauthorized);
             if (rejected != (staff || external)) wrong.Add($"{method} {path} → {(int)response.StatusCode}");
         }

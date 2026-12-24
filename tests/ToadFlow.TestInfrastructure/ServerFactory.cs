@@ -35,14 +35,12 @@ public sealed class ServerFactory(string connectionString, TimeProvider? time = 
         // Тесты входят часто и с одного адреса: лимиты частоты проверяет свой тест (RateLimitTests).
         builder.UseSetting("Auth:Limits:LoginPerMinute", "100000");
         builder.UseSetting("Auth:Limits:RegisterPer10Minutes", "100000");
+        builder.UseSetting("Auth:Limits:AgentsPerMinute", "100000");
         builder.UseSetting("Admin:Login", AdminLogin);
         builder.UseSetting("Admin:Password", AdminPassword);
         builder.UseSetting("Clash:StorageRoot", ClashStorageRoot);
         builder.UseSetting("Families:StorageRoot", FamiliesStorageRoot);
         builder.UseSetting("Clash:EngineKey", EngineKey);
-        // Тесты входят часто и с одного адреса: лимиты частоты проверяет свой тест (RateLimitTests).
-        builder.UseSetting("Auth:Limits:LoginPerMinute", "100000");
-        builder.UseSetting("Auth:Limits:RegisterPer10Minutes", "100000");
         if (modules is not null) builder.UseSetting("Modules", modules);
         // Кеш политик доступа ASP.NET при старте строит все маршруты, и маршрутизация потом строит их второй раз: компиляция
         // обработчиков — главная цена старта сервера. Без кеша политика считается на каждый запрос — результат тот же.

@@ -1,4 +1,5 @@
 using System.Text.Json;
+using Microsoft.AspNetCore.Authentication;
 using Microsoft.EntityFrameworkCore;
 using ToadFlow.Server.Modules;
 using ToadFlow.Server.Usage.Data;
@@ -7,6 +8,7 @@ using ToadFlow.Server.Usage.Query;
 using ToadFlow.Server.Usage.Service;
 using ToadFlow.Server.Usage.Settings;
 using ToadFlow.Server.Usage.Maintenance;
+using ToadFlow.Server.Usage.RevitServers;
 
 namespace ToadFlow.Server.Usage;
 
@@ -33,6 +35,10 @@ public sealed class UsageServerModule : IServerModule
     public void AddServices(IServiceCollection services)
     {
         services.AddScoped<UsageIngest>();
+        services.AddScoped<RsIngest>();
+        services.AddAuthentication().AddScheme<AuthenticationSchemeOptions, RsAgentAuth>(RsAgentAuth.SchemeName, null);
+        services.AddAuthorization(options => options.AddPolicy(RsAgentAuth.Policy,
+            policy => policy.AddAuthenticationSchemes(RsAgentAuth.SchemeName).RequireAuthenticatedUser()));
         services.AddScoped<UsageQuery>();
         services.AddScoped<UsageSettingsStore>();
         services.AddSingleton<UsageCleaner>();
@@ -44,7 +50,14 @@ public sealed class UsageServerModule : IServerModule
         services.AddTransient<IStartupFilter, PluginCallStartupFilter>();
     }
 
-    public void ConfigureModel(ModelBuilder model) => UsageModel.Configure(model);
+    public void ConfigureModel(ModelBuilder model)
+    {
+        UsageModel.Configure(model);
+        RsModel.Configure(model);
+    }
+
+    /// <summary>Агенты Revit Server входят своим ключом, а не ключом агента фермы.</summary>
+    public void MapExternalEndpoints(IEndpointRouteBuilder app) => app.MapRevitServerAgent();
 
     /// <summary>Чтение — от Наблюдателя: проектировщик данные отправляет, но не видит.</summary>
     public void MapEndpoints(RouteGroupBuilder api)
@@ -59,6 +72,7 @@ public sealed class UsageServerModule : IServerModule
         usage.MapUsageSummary();
         usage.MapUsagePeople();
         usage.MapUsageSettings();
+        usage.MapRevitServerAdmin();
     }
 
     /// <summary>Приём пачек от ToadTools и отметки переходов веба — любой роли: проектировщик данные отправляет, но не читает.</summary>

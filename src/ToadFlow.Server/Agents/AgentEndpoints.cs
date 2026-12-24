@@ -1,4 +1,3 @@
-using System.Security.Cryptography;
 using Microsoft.EntityFrameworkCore;
 using ToadFlow.Contracts;
 using ToadFlow.Server.Auth;
@@ -46,12 +45,10 @@ public sealed record InstanceView(
 
 public static class AgentEndpoints
 {
-    private static readonly TimeSpan CodeLifetime = TimeSpan.FromHours(24);
-    private const string CodeAlphabet = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
-
     public static void MapAgents(this RouteGroupBuilder api)
     {
-        api.MapPost("/agents/register", RegisterAsync).AllowAnonymous();
+        api.MapPost("/agents/register", RegisterAsync).AllowAnonymous().RequireRateLimiting(AuthRateLimits.Agents);
+        api.MapPost("/agents/check-code", CheckCodeAsync).AllowAnonymous().RequireRateLimiting(AuthRateLimits.Agents);
 
         var agents = api.MapGroup("/agents");
         agents.MapGet("/", ListAsync);
@@ -69,25 +66,35 @@ public static class AgentEndpoints
         var now = time.GetUtcNow();
         var code = new RegistrationCode
         {
-            Code = $"TF-{RandomNumberGenerator.GetString(CodeAlphabet, 4)}-{RandomNumberGenerator.GetString(CodeAlphabet, 4)}",
+            Code = AgentCodes.New(AgentCodes.FarmPrefix),
             CreatedByUserId = http.User.UserId(),
             CreatedAt = now,
-            ExpiresAt = now + CodeLifetime
+            ExpiresAt = now + AgentCodes.Lifetime
         };
         db.RegistrationCodes.Add(code);
         await db.SaveChangesAsync();
         return new RegistrationCodeResponse(code.Code, code.ExpiresAt);
     }
 
+    /// <summary>Годен ли код — для окна установщика; код при этом не тратится.</summary>
+    private static async Task<IResult> CheckCodeAsync(CheckCodeRequest request, ToadFlowDb db, TimeProvider time) =>
+        (await FindCodeAsync(request.Code, db, time.GetUtcNow())).Error is { } error ? Results.BadRequest(new { error }) : Results.NoContent();
+
+    private static async Task<(RegistrationCode? Code, string? Error)> FindCodeAsync(string? text, ToadFlowDb db, DateTimeOffset now)
+    {
+        var codeText = AgentCodes.Normalize(text);
+        if (AgentCodes.WrongKind(codeText, AgentCodes.FarmPrefix) is { } wrong) return (null, wrong);
+        var code = await db.RegistrationCodes.SingleOrDefaultAsync(c => c.Code == codeText);
+        return code is null || code.UsedAt is not null || code.ExpiresAt < now ? (null, AgentCodes.Invalid) : (code, null);
+    }
+
     private static async Task<IResult> RegisterAsync(RegisterAgentRequest request, ToadFlowDb db, TimeProvider time, IDomainEvents events)
     {
         var now = time.GetUtcNow();
-        var codeText = (request.Code ?? "").Trim().ToUpperInvariant();
-        var code = await db.RegistrationCodes.SingleOrDefaultAsync(c => c.Code == codeText);
-        if (code is null || code.UsedAt is not null || code.ExpiresAt < now)
-            return Results.BadRequest(new { error = "Код недействителен: он неверный, уже использован или истёк" });
+        var (code, error) = await FindCodeAsync(request.Code, db, now);
+        if (code is null) return Results.BadRequest(new { error });
 
-        var key = Base64Url(RandomNumberGenerator.GetBytes(32));
+        var key = AgentCodes.NewKey();
         var agent = new Agent
         {
             Id = Guid.CreateVersion7(),
@@ -188,6 +195,4 @@ public static class AgentEndpoints
     }
 
     private static Version ParseVersion(string text) => Version.TryParse(text, out var version) ? version : new Version(0, 0);
-
-    private static string Base64Url(byte[] bytes) => Convert.ToBase64String(bytes).TrimEnd('=').Replace('+', '-').Replace('/', '_');
 }

@@ -16,6 +16,9 @@ public sealed class AuthLimits
 
     /// <summary>Заявок на регистрацию за 10 минут с одного адреса.</summary>
     public int RegisterPer10Minutes { get; set; } = 5;
+
+    /// <summary>Подключений агентов и проверок кода в минуту с одного адреса — подбор кода.</summary>
+    public int AgentsPerMinute { get; set; } = 20;
 }
 
 /// <summary>
@@ -26,6 +29,7 @@ public static class AuthRateLimits
 {
     public const string Login = "auth-login";
     public const string Register = "auth-register";
+    public const string Agents = "agent-codes";
 
     public static void AddAuthRateLimits(this WebApplicationBuilder builder)
     {
@@ -48,6 +52,7 @@ public static class AuthRateLimits
                 await context.HttpContext.Response.WriteAsJsonAsync(new { error = "Слишком много попыток — подождите немного и попробуйте снова" }, ct);
             options.AddPolicy(Login, http => Window(http, l => l.LoginPerMinute, TimeSpan.FromMinutes(1)));
             options.AddPolicy(Register, http => Window(http, l => l.RegisterPer10Minutes, TimeSpan.FromMinutes(10)));
+            options.AddPolicy(Agents, http => Window(http, l => l.AgentsPerMinute, TimeSpan.FromMinutes(1)));
         });
     }
 
