@@ -43,7 +43,7 @@ jobs:
           key: ${{ runner.os }}-nuget-${{ hashFiles('**/*.csproj', 'Directory.Build.props', 'Directory.Packages.props') }}
           restore-keys: ${{ runner.os }}-nuget-
 
-      # Аддин для всех версий Revit, агент, установщик ToadFlowAgent-<версия>.msi и релиз на GitHub
+      # Аддин для всех версий Revit, оба агента, установщики ToadFlowAgent-<версия>.msi и ToadFlowRevitServerAgent-<версия>.msi, релиз на GitHub
       - name: Publish release
         run: dotnet run -c Release -- pack publish
         working-directory: build

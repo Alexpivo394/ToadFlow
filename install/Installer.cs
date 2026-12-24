@@ -1,8 +1,11 @@
 using System.Text.RegularExpressions;
+using Installer;
 using WixSharp;
 using File = WixSharp.File;
 
-// Аргументы: <версия> <папка опубликованного агента> <папки bin\Release.R20\publish … bin\Release.R27\publish>
+// Агент фермы: <версия> <папка опубликованного агента> <папки bin\Release.R20\publish … bin\Release.R27\publish>
+// Агент Revit Server: revit-server <версия> <папка опубликованной службы>
+if (args is ["revit-server", var serviceVersion, var serviceFolder]) return RevitServerInstaller.Build(serviceVersion, serviceFolder);
 if (args.Length < 3)
 {
     Console.Error.WriteLine("Использование: Installer <версия> <папка агента> <папки publish аддина…>");
@@ -36,8 +39,11 @@ const string register = "--register --server \"[SERVER]\" --code \"[CODE]\"";
 var registration = new InstalledFileAction(agentExeId, register, Return.ignore, When.After, Step.InstallFiles,
     new Condition("SERVER AND CODE AND NOT REMOVE"))
 {
+    Id = Window.RegisterAction,
     Execute = Execute.deferred,
-    Impersonate = false
+    Impersonate = false,
+    // Код подключения не пишется в журнал установки.
+    AttributesDefinition = "HideTarget=yes"
 };
 
 // Обновление: работающий агент закрывается до проверки занятых файлов — по событию Global\ToadFlowAgentStop (агент 2.0 и новее
@@ -53,6 +59,7 @@ var stopAgent = new WixQuietExecAction(@"[System64Folder]WindowsPowerShell\v1.0\
     $"-NoProfile -NonInteractive -ExecutionPolicy Bypass -EncodedCommand {encodedStop}", Return.ignore, When.Before, Step.InstallValidate,
     Condition.Always)
 {
+    Id = Window.StopAction,
     Execute = Execute.immediate
 };
 
@@ -88,11 +95,6 @@ var project = new Project("ToadFlow Agent", [agentFiles, startMenu, .. addinDirs
         UrlInfoAbout = "https://github.com/Alexpivo394/ToadFlow",
         ProductIcon = @"src\ToadFlow.Agent\Resources\toadflow.ico"
     },
-    Properties =
-    [
-        new Property("SERVER", ""),
-        new Property("CODE", "")
-    ],
     // Агент работает в сессии пользователя (Revit не запускается службой): автозапуск при входе любого пользователя.
     RegValues =
     [
@@ -101,6 +103,7 @@ var project = new Project("ToadFlow Agent", [agentFiles, startMenu, .. addinDirs
     ]
 };
 
+Window.Attach(project, "Farm", args[0]);
 project.ResolveWildCards();
 var msi = project.BuildMsi();
 return msi is null ? 1 : 0;

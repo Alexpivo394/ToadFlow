@@ -15,17 +15,19 @@ using Sourcy.DotNet;
 namespace Build.Modules;
 
 /// <summary>
-///     Create the agent .msi: the published agent and the add-in for every Revit version.
+///     Create the .msi of the farm agent (with the add-in for every Revit version) and the .msi of the Revit Server agent.
 /// </summary>
 [DependsOn<ResolveVersioningModule>]
 [DependsOn<CompileProjectModule>]
 [DependsOn<PublishAgentModule>]
+[DependsOn<PublishRevitServerAgentModule>]
 public sealed class CreateInstallerModule(IOptions<BuildOptions> buildOptions) : Module
 {
     protected override async Task ExecuteModuleAsync(IModuleContext context, CancellationToken cancellationToken)
     {
         var versioning = (await context.GetModule<ResolveVersioningModule>()).ValueOrDefault!;
         var agentFolder = (await context.GetModule<PublishAgentModule>()).ValueOrDefault!;
+        var revitServerFolder = (await context.GetModule<PublishRevitServerAgentModule>()).ValueOrDefault!;
         var wixToolFolder = await InstallWixAsync(context, cancellationToken);
 
         var installer = new ModularPipelines.FileSystem.File(Projects.Installer.FullName);
@@ -47,23 +49,27 @@ public sealed class CreateInstallerModule(IOptions<BuildOptions> buildOptions) :
             .ToArray();
         addinFolders.ShouldNotBeEmpty("No add-in builds were found to create an installer");
 
-        await context.Shell.Command.ExecuteCommandLineTool(
-            new GenericCommandLineToolOptions(builderFile.Path)
-            {
-                Arguments = [versioning.Version, agentFolder, .. addinFolders]
-            },
-            new CommandExecutionOptions
-            {
-                WorkingDirectory = context.Git().RootDirectory,
-                EnvironmentVariables = new Dictionary<string, string?>
+        string[][] installers = [[versioning.Version, agentFolder, .. addinFolders], ["revit-server", versioning.Version, revitServerFolder]];
+        foreach (var arguments in installers)
+        {
+            await context.Shell.Command.ExecuteCommandLineTool(
+                new GenericCommandLineToolOptions(builderFile.Path)
                 {
-                    { "PATH", $"{Environment.GetEnvironmentVariable("PATH")};{wixToolFolder}" }
-                }
-            }, cancellationToken: cancellationToken);
+                    Arguments = arguments
+                },
+                new CommandExecutionOptions
+                {
+                    WorkingDirectory = context.Git().RootDirectory,
+                    EnvironmentVariables = new Dictionary<string, string?>
+                    {
+                        { "PATH", $"{Environment.GetEnvironmentVariable("PATH")};{wixToolFolder}" }
+                    }
+                }, cancellationToken: cancellationToken);
+        }
 
         var outputFolder = context.Git().RootDirectory.GetFolder(buildOptions.Value.OutputDirectory);
         var outputFiles = outputFolder.GetFiles(file => file.Extension == ".msi").ToArray();
-        outputFiles.ShouldNotBeEmpty("Failed to create an installer");
+        outputFiles.Length.ShouldBe(installers.Length, "Every installer must be created");
 
         foreach (var outputFile in outputFiles)
         {
