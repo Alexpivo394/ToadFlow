@@ -1,0 +1,36 @@
+<UserControl x:Class="Installer.UI.Views.ConnectPage"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:toad="urn:toaddesign">
+    <UserControl.Resources>
+        <ResourceDictionary Source="/ToadFlow.Installer.UI;component/Views/Shared.xaml" />
+    </UserControl.Resources>
+
+    <DockPanel>
+        <DockPanel DockPanel.Dock="Bottom" Margin="{StaticResource FooterMargin}" LastChildFill="False">
+            <toad:Button DockPanel.Dock="Left" Variant="Subtle" Padding="10,0" Margin="-10,0,0,0" Content="Подключить позже"
+                         Command="{Binding SkipCommand}" Visibility="{Binding CanSkip, Converter={StaticResource Visible}}" />
+            <toad:Button DockPanel.Dock="Right" Variant="Filled" Margin="8,0,0,0" Content="{Binding ConnectText}"
+                         Command="{Binding ConnectCommand}" IsDefault="True" />
+            <toad:Button DockPanel.Dock="Right" Content="Назад" Command="{Binding BackCommand}" />
+        </DockPanel>
+
+        <StackPanel Margin="{StaticResource BodyMargin}">
+            <TextBlock Style="{StaticResource Heading}" Text="Подключение к ToadFlow" />
+            <TextBlock Style="{StaticResource Hint}" Text="{Binding Info.Product.CodeHint}" />
+
+            <TextBlock Text="Адрес ToadFlow" FontWeight="SemiBold" Margin="0,0,0,4" />
+            <toad:TextBox x:Name="ServerBox" AutomationProperties.Name="Адрес ToadFlow" Placeholder="http://toadflow:8080" Icon="World"
+                          Text="{Binding Server, UpdateSourceTrigger=PropertyChanged}" />
+
+            <TextBlock Text="Код подключения" FontWeight="SemiBold" Margin="0,14,0,4" />
+            <toad:TextBox x:Name="CodeBox" AutomationProperties.Name="Код подключения" Placeholder="{Binding Info.Product.CodePlaceholder}" Icon="Key"
+                          CharacterCasing="Upper" Text="{Binding Code, UpdateSourceTrigger=PropertyChanged}" />
+
+            <toad:Alert Severity="Error" Margin="0,14,0,0" Title="Не подключиться" Content="{Binding ConnectError}"
+                        Visibility="{Binding HasConnectError, Converter={StaticResource Visible}}" />
+            <TextBlock Style="{StaticResource Hint}" Margin="0,14,0,0" FontSize="12" Text="{Binding Info.Product.SkipHint}"
+                       Visibility="{Binding ShowSkipHint, Converter={StaticResource Visible}}" />
+        </StackPanel>
+    </DockPanel>
+</UserControl>

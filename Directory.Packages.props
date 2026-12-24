@@ -76,8 +76,11 @@
 
     <!-- Установщик агента -->
     <ItemGroup>
+        <PackageVersion Include="Alexpivo394.ToadDesign" Version="1.1.0"/>
         <PackageVersion Include="WixSharp.Core" Version="2.14.0"/>
         <PackageVersion Include="WixSharp.Msi.Core" Version="2.14.0"/>
+        <PackageVersion Include="WixToolset.Dtf.WindowsInstaller" Version="4.0.4"/>
+        <PackageVersion Include="WixToolset.Dtf.CustomAction" Version="4.0.4"/>
     </ItemGroup>
 
     <!-- Сборка агента, аддина и установщика (build/, ModularPipelines) — как в ToadTools -->

@@ -1,5 +1,6 @@
 using System.Security.AccessControl;
 using System.Security.Principal;
+using Microsoft.Win32;
 using ToadFlow.Agent.Config;
 
 namespace ToadFlow.RevitServer.Agent;
@@ -25,5 +26,30 @@ internal static class ServicePaths
         folder.Parent!.Create();
         if (folder.Exists) folder.SetAccessControl(security);
         else folder.Create(security);
+    }
+
+    /// <summary>По этому ключу окно установщика видит, что служба подключена: в её закрытую папку оно заглянуть не может. Секретов в нём нет.</summary>
+    private const string Marker = @"SOFTWARE\ToadFlow\RevitServerAgent";
+
+    public static void MarkConnected()
+    {
+        using var key = Registry.LocalMachine.CreateSubKey(Marker);
+        key.SetValue("Connected", 1, RegistryValueKind.DWord);
+    }
+
+    /// <summary>Убрать всё, что служба оставила на машине. Установщик зовёт при удалении, когда служба уже остановлена.</summary>
+    public static int Cleanup()
+    {
+        try
+        {
+            Registry.LocalMachine.DeleteSubKeyTree(Marker, throwOnMissingSubKey: false);
+            if (Directory.Exists(Root)) Directory.Delete(Root, true);
+            return 0;
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            Console.WriteLine(exception.Message);
+            return 3;
+        }
     }
 }

@@ -128,7 +128,7 @@ export function registerRevitServers({ db, router }: Runtime): void {
     const { from, to } = rangeOf(query);
     return json(servers.map((s) => row(s, from, to)));
   });
-  router.on('POST', '/api/usage/servers/registration-codes', () => json({ code: 'DEMO-7K2M', expiresAt: iso(now() + HOUR) }), { role: 'Admin' });
+  router.on('POST', '/api/usage/servers/registration-codes', () => json({ code: 'RS-DEMO-7K2M', expiresAt: iso(now() + HOUR) }), { role: 'Admin' });
 
   const base = '/api/usage/servers/:id';
   router.on('GET', base, ({ params, query }) => {

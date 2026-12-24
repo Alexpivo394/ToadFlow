@@ -13,7 +13,7 @@ namespace ToadFlow.RevitServer.Agent;
 
 /// <summary>
 ///     Без аргументов — служба. <c>--register --server http://toadflow:8080 --code RS-XXXX-XXXX</c> — подключение, его зовёт установщик:
-///     код 0 — успех, 1 — сервер отказал, 2 — неверные аргументы, 3 — нет прав администратора.
+///     код 0 — успех, 1 — сервер отказал, 2 — неверные аргументы, 3 — нет прав администратора. <c>--cleanup</c> — удалить данные службы (при её удалении).
 /// </summary>
 internal static class Program
 {
@@ -25,7 +25,10 @@ internal static class Program
         if (args.Length > 0)
         {
             Console.OutputEncoding = Encoding.UTF8;
-            return await RegisterAsync(args, Console.Out, new Registration(null, Registration.RevitServerPath), ServicePaths.Config, ServicePaths.Prepare);
+            if (args is ["--cleanup"]) return ServicePaths.Cleanup();
+            var code = await RegisterAsync(args, Console.Out, new Registration(null, Registration.RevitServerPath), ServicePaths.Config, ServicePaths.Prepare);
+            if (code == 0) ServicePaths.MarkConnected();
+            return code;
         }
 
         // Revit Server важнее: под нагрузкой уступаем ему процессор.
