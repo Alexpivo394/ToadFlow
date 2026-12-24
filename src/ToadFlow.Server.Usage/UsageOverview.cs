@@ -8,7 +8,7 @@ namespace ToadFlow.Server.Usage;
 
 /// <summary>
 ///     Плитка «Аналитики» на общем «Обзоре»: сколько людей на связи за неделю, сколько они ждали, сколько было аварий; ряд — люди по
-///     дням. В «Требует внимания» и «Для вас» модуль ничего не пишет. Проектировщику «Обзор» закрыт целиком.
+///     дням. В «Требует внимания» — серверы Revit. Проектировщику «Обзор» закрыт целиком.
 /// </summary>
 internal sealed class UsageOverview : IOverviewSource
 {
@@ -38,4 +38,7 @@ internal sealed class UsageOverview : IOverviewSource
         return new OverviewTile(Module, people.ToString(), "на связи за неделю", null,
             [$"ожидание: {hours.ToString(System.Globalization.CultureInfo.GetCultureInfo("ru-RU"))} ч за 7 дней", $"аварийных сессий: {abnormal}"], "/usage", series);
     }
+
+    /// <summary>Только серверы Revit: ожидания и аварии машин — повод посмотреть цифры, а не чинить прямо сейчас.</summary>
+    public Task<IReadOnlyList<AttentionItem>> AttentionAsync(IServiceProvider services, CancellationToken ct) => RevitServers.RsAttention.ListAsync(services, ct);
 }

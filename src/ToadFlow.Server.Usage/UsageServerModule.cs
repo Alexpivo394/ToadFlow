@@ -72,6 +72,7 @@ public sealed class UsageServerModule : IServerModule
         usage.MapUsageSummary();
         usage.MapUsagePeople();
         usage.MapUsageSettings();
+        usage.MapRevitServers();
         usage.MapRevitServerAdmin();
     }
 
