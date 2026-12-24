@@ -33,6 +33,8 @@ msiexec /i ToadFlowRevitServerAgent-<версия>.msi /qn SERVER=http://toadflo
 & "$env:ProgramFiles\ToadFlow\RevitServerAgent\ToadFlow.RevitServerAgent.exe" --register --server http://toadflow:8080 --code RS-XXXX-XXXX
 ```
 
+Если служба уже была подключена и её подключают заново (например, сервер удалили в вебе), после команды перезапустите её: `Restart-Service ToadFlowRevitServerAgent`. Установщик делает это сам.
+
 **Обновление** — запустить новый msi: подключение и накопленные данные сохраняются. **Удаление** — через «Приложения» Windows: служба и её папка исчезают, история сервера в вебе остаётся. Убрать и её — карточка сервера → **«Сервер»** → **«Отключить агента»**, затем **«Удалить сервер»**.
 
 ### Что и куда ставится
