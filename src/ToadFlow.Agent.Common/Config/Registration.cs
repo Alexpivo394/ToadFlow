@@ -7,8 +7,12 @@ public sealed class AgentRegistrationException(string message, Exception? inner 
 
 /// <summary>Регистрация агента одноразовым кодом из «Настройки → Агенты».</summary>
 /// <param name="handler">Для тестов — обработчик тестового сервера; null — обычная сеть.</param>
-public sealed class Registration(HttpMessageHandler? handler = null)
+/// <param name="path">Адрес регистрации: у агента фермы и агента Revit Server они разные.</param>
+public sealed class Registration(HttpMessageHandler? handler = null, string path = Registration.FarmPath)
 {
+    public const string FarmPath = "/api/agents/register";
+    public const string RevitServerPath = "/api/revit-server-agent/register";
+
     private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(30);
 
     public async Task<AgentConfig> RegisterAsync(string serverUrl, string code, string machineName, CancellationToken ct = default)
@@ -20,7 +24,7 @@ public sealed class Registration(HttpMessageHandler? handler = null)
         HttpResponseMessage response;
         try
         {
-            response = await client.PostAsJsonAsync($"{baseUrl}/api/agents/register", new { code = code.Trim(), machineName }, ct);
+            response = await client.PostAsJsonAsync($"{baseUrl}{path}", new { code = code.Trim(), machineName }, ct);
         }
         catch (Exception exception) when (exception is HttpRequestException or TaskCanceledException or UriFormatException or InvalidOperationException)
         {

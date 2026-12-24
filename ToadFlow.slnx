@@ -6,6 +6,7 @@
   </Folder>
   <Folder Name="/src/">
     <Project Path="src/ToadFlow.Agent/ToadFlow.Agent.csproj" />
+    <Project Path="src/ToadFlow.Agent.Common/ToadFlow.Agent.Common.csproj" />
     <Project Path="src/ToadFlow.Agent.Core/ToadFlow.Agent.Core.csproj" />
     <Project Path="src/ToadFlow.Clash.Worker/ToadFlow.Clash.Worker.csproj" />
     <Project Path="src/ToadFlow.Contracts/ToadFlow.Contracts.csproj" />

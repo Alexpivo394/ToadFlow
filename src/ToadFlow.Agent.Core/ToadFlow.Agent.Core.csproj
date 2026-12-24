@@ -16,6 +16,7 @@
     </ItemGroup>
 
     <ItemGroup>
+        <ProjectReference Include="..\ToadFlow.Agent.Common\ToadFlow.Agent.Common.csproj"/>
         <ProjectReference Include="..\ToadFlow.Contracts\ToadFlow.Contracts.csproj"/>
     </ItemGroup>
 
