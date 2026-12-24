@@ -1,0 +1,38 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+    <!-- Служба на машине с Revit Server: нагрузка, работа сервера по его логу, модели и блокировки — в «Аналитику» ToadFlow. -->
+    <PropertyGroup>
+        <OutputType>Exe</OutputType>
+        <TargetFramework>net10.0-windows</TargetFramework>
+        <AssemblyName>ToadFlow.RevitServerAgent</AssemblyName>
+        <!-- Версия разработческой сборки; выпуск задаёт свою через VersionPrefix -->
+        <VersionPrefix>0.1.0</VersionPrefix>
+        <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+        <ApplicationIcon>..\ToadFlow.Agent\Resources\toadflow.ico</ApplicationIcon>
+        <!-- Служба живёт рядом с Revit Server: память ему важнее скорости сборки мусора. 256 МБ — потолок кучи. -->
+        <ServerGarbageCollection>false</ServerGarbageCollection>
+        <ConcurrentGarbageCollection>false</ConcurrentGarbageCollection>
+        <TieredPGO>false</TieredPGO>
+        <InvariantGlobalization>true</InvariantGlobalization>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <RuntimeHostConfigurationOption Include="System.GC.HeapHardLimit" Value="268435456"/>
+        <RuntimeHostConfigurationOption Include="System.GC.ConserveMemory" Value="5"/>
+    </ItemGroup>
+
+    <ItemGroup>
+        <PackageReference Include="Microsoft.Extensions.Hosting"/>
+        <PackageReference Include="Microsoft.Extensions.Hosting.WindowsServices"/>
+        <PackageReference Include="System.Management"/>
+    </ItemGroup>
+
+    <ItemGroup>
+        <ProjectReference Include="..\ToadFlow.Agent.Common\ToadFlow.Agent.Common.csproj"/>
+    </ItemGroup>
+
+    <ItemGroup>
+        <InternalsVisibleTo Include="ToadFlow.RevitServer.Agent.Tests"/>
+    </ItemGroup>
+
+</Project>
