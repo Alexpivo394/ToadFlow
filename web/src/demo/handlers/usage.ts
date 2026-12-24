@@ -10,6 +10,7 @@ import type {
   SummaryView,
   UsageBasis,
   UsageFilters,
+  UsageSettings,
   WaitCase,
   WaitsView,
 } from '../../pages/usage/api';
@@ -97,8 +98,10 @@ function waitKey(db: DemoDb, o: DemoOperation, group: string): [string, string] 
       return [o.machine, machineRef(db, o.machine).name];
     case 'user':
       return [o.userId, person(db, o.userId).name];
-    case 'server':
-      return ['rs-01', 'Revit Server rs-01'];
+    case 'server': {
+      const host = db.models.find((m) => m.id === o.modelId)?.path.split('/')[2] ?? '—';
+      return [host, `Revit Server ${host}`];
+    }
     case 'link':
       return [o.hostModelId ?? o.modelId, modelTitle(db, o.hostModelId ?? o.modelId)];
     default:
@@ -359,9 +362,10 @@ export function registerUsage({ db, router }: Runtime): void {
   });
   router.on('GET', '/api/usage/settings', () => json(db.usage.settings));
   router.on('PUT', '/api/usage/settings', ({ user, body }) => {
-    const months = (body as { retentionMonths: number }).retentionMonths;
+    const settings = body as UsageSettings;
+    const months = settings.retentionMonths;
     if (months < 1 || months > 120) return error(400, 'Срок хранения — от 1 до 120 месяцев');
-    db.usage.settings.retentionMonths = months;
+    Object.assign(db.usage.settings, settings);
     journal(db, user, 'SettingsChanged', `Аналитика работы: хранить ${months} мес.`);
     return json(db.usage.settings);
   }, { role: 'Admin' });

@@ -1,4 +1,4 @@
-import type { CommandSource, MachineRow, OperationKind } from '../../pages/usage/api';
+import type { CommandSource, MachineRow, OperationKind, UsageSettings } from '../../pages/usage/api';
 import type { Rng } from '../db/rng';
 import { DAY_MS, iso } from '../db/time';
 import type { DemoDb } from '../db/types';
@@ -37,7 +37,7 @@ export interface DemoUsage {
   commands: DemoCommandRun[];
   sessions: { id: string; userId: string; machine: string; startedAt: number; endedAt: number; abnormal: boolean }[];
   pageViews: { userId: string; at: number; space: string; page: string }[];
-  settings: { retentionMonths: number };
+  settings: UsageSettings;
 }
 
 export const toadToolsCommands: [string, string, string][] = [
@@ -50,7 +50,7 @@ const revitCommands: [string, string][] = [['ID_SYNC', 'Синхронизаци
 export function seedUsage(db: DemoDb, rng: Rng): void {
   const now = db.now().getTime();
   const people = db.users.filter((u) => !u.isPending && !u.isDisabled && (u.role === 'Designer' || u.role === 'Operator'));
-  const usage: DemoUsage = { machines: [], seat: new Map(), operations: [], commands: [], sessions: [], pageViews: [], settings: { retentionMonths: 13 } };
+  const usage: DemoUsage = { machines: [], seat: new Map(), operations: [], commands: [], sessions: [], pageViews: [], settings: { retentionMonths: 13, serverSilentMinutes: 10, serverLowDiskPercent: 10, serverLowDiskGb: 10, serverLockMinutes: 30 } };
   db.usage = usage;
   const cpus = ['Intel Core i7-12700', 'Intel Core i9-13900', 'AMD Ryzen 9 7900X', 'Intel Core i5-10400', 'Intel Xeon W-2245'];
   for (let i = 0; i < 32; i++) {

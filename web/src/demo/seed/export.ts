@@ -67,7 +67,7 @@ export function seedExport(db: DemoDb, rng: Rng): void {
 
   // Источники: по Revit Server на версию.
   const years = [2022, 2023, 2024];
-  db.sources = years.map((year) => ({ id: rng.uuid(), name: `Revit Server ${year}`, kind: 'RevitServer' as const, host: 'rs-01', revitYear: year, rootPath: '' }));
+  db.sources = years.map((year) => ({ id: rng.uuid(), name: `Revit Server ${year}`, kind: 'RevitServer' as const, host: year === 2024 ? 'rs-02' : 'rs-01', revitYear: year, rootPath: '' }));
   const sourceOf = (year: number) => db.sources.find((s) => s.revitYear === year)!;
 
   // Модели.

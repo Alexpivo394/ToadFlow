@@ -18,5 +18,6 @@ export const extraPages: ((rt: Runtime, role: UserRole) => string[])[] = [
   },
   ({ db }) => [`/clash/checks/${db.clash.parts[0].id}`, `/clash/reports/${db.clash.runs.filter((r) => r.partId === db.clash.parts[0].id).at(-1)!.id}`],
   ({ db }, role) => (role === 'Admin' || role === 'Operator' ? [`/clash/setup/parts/${db.clash.parts[0].id}`, `/clash/parts/${db.clash.parts[0].id}`] : []),
+  (_rt, role) => (role === 'Designer' ? [] : ['operations', 'models', 'locks', 'errors', 'server'].map((tab) => `/usage/servers/7d0c1f6e-52a1-4f3b-9a51-0d1c5e2a7b02?tab=${tab}`)),
   ({ db }) => [`/families/requests/${db.families.requests[0].id}`, '/families/requests/new'],
 ];

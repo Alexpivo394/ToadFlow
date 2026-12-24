@@ -51,7 +51,7 @@ export function seed(now: Date, seedValue = demoSeed): DemoDb {
     overview: [],
     onJobFinished: [],
     onCollisionsFound: [],
-    usage: { machines: [], seat: new Map(), operations: [], commands: [], sessions: [], pageViews: [], settings: { retentionMonths: 13 } },
+    usage: { machines: [], seat: new Map(), operations: [], commands: [], sessions: [], pageViews: [], settings: { retentionMonths: 13, serverSilentMinutes: 10, serverLowDiskPercent: 10, serverLowDiskGb: 10, serverLockMinutes: 30 } },
     families: { cards: [], issues: [], misses: [], settings: { root: '', reviewFolder: '', scanIntervalMinutes: 60, libraryAgentId: null }, lastScanAt: '', requests: [], directions: [], files: new Map() },
     clashReconcile: [],
     loi: { profiles: [], catalogs: [], checks: [], analytics: { enabled: true, retentionYears: 0 }, overrides: [] },
