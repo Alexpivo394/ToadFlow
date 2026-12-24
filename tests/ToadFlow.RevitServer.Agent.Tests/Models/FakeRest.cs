@@ -32,8 +32,14 @@ public sealed class FakeRest : HttpMessageHandler
         if (Interlocked.Increment(ref _now) > 1) Violations.Add("одновременно");
         if (request.Method != HttpMethod.Get) Violations.Add(request.Method.ToString());
         if (!request.Headers.Contains("User-Name") || !request.Headers.Contains("User-Machine-Name") || !request.Headers.Contains("Operation-GUID")) Violations.Add("заголовки");
-        await Task.Delay(2, ct);
-        Interlocked.Decrement(ref _now);
+        try
+        {
+            await Task.Delay(2, ct);
+        }
+        finally
+        {
+            Interlocked.Decrement(ref _now); // запрос, отменённый остановкой службы, тоже закончен
+        }
 
         if (Down) throw new HttpRequestException("соединение отклонено");
         var parts = request.RequestUri!.AbsoluteUri.Split('/');
