@@ -51,6 +51,9 @@ $env:Clash__EngineKey = 'dev-engine-key-0123456789abcdefghij'; dotnet run --proj
 | `src/ToadFlow.Clash.Worker` | Работник движка коллизий — отдельный процесс (контейнер `clash-engine`), говорит с сервером по HTTP |
 | `src/ToadFlow.Server.Host` | Приложение сервера: ядро и подключённые модули |
 | `src/ToadFlow.Contracts` | Протокол сервер ↔ агент ↔ аддин |
+| `src/ToadFlow.RevitServer.Agent` | Служба на машине с Revit Server: разбор лога, нагрузка, модели, блокировки, очередь на диске |
+| `src/ToadFlow.Agent.Common` | Общее у двух агентов: подключение, хранение ключа, журнал |
+| `install/` | Установщики обоих агентов (WixSharp) и их окно `Installer.UI` (.NET Framework, ToadDesign) |
 | `src/ToadFlow.Agent.Core` | Агент: связь с сервером, экземпляры Revit, обнаружение зависаний, обзор источников |
 | `src/ToadFlow.Agent` | Приложение агента: значок в области уведомлений, окно подключения |
 | `src/ToadFlow.Revit.Addin` | Аддин Revit 2020–2027 (решение `ToadFlow.Revit.slnx`, конфигурации `Debug.R20`…`Release.R27`) |
@@ -113,7 +116,7 @@ Windows-часть собирает пайплайн в `build/`; версию �
 |---|---|
 | `dotnet run -c Release` | Собирает аддин для всех версий Revit |
 | `dotnet run -c Release -- test` | Тесты агента и аддина |
-| `dotnet run -c Release -- pack` | Аддин, агент (self-contained) и `output/ToadFlowAgent-<версия>.msi` |
+| `dotnet run -c Release -- pack` | Аддин, оба агента (self-contained), `output/ToadFlowAgent-<версия>.msi` и `output/ToadFlowRevitServerAgent-<версия>.msi` |
 | `dotnet run -c Release -- pack publish` | То же и релиз на GitHub с установщиком |
 
 ## Демо в браузере
