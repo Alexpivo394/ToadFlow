@@ -24,7 +24,10 @@ public static partial class Window
         project.WixSourceGenerated += document =>
         {
             var ns = document.Root!.Name.Namespace;
-            document.Root.Element(ns + "Package")!.Add(new XElement(ns + "UI",
+            var root = document.Root.Element(ns + "Package")!;
+            // По умолчанию 1252: описание службы и отказ ставить старую версию поверх новой превратились бы в «???».
+            root.SetAttributeValue("Codepage", "1251");
+            root.Add(new XElement(ns + "UI",
                 new XElement(ns + "EmbeddedUI", new XAttribute("Id", "ToadFlowWindow"), new XAttribute("SourceFile", package))));
         };
 

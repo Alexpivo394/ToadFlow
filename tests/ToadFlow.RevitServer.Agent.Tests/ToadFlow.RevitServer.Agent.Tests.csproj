@@ -21,6 +21,7 @@
     <!-- Проверка адреса и кода из окна установщика: само окно — .NET Framework, тестами не загружается. -->
     <ItemGroup>
         <Compile Include="..\..\install\Installer.UI\ConnectCheck.cs" Link="Installer\ConnectCheck.cs"/>
+        <Compile Include="..\..\install\Installer.UI\ProgressCounter.cs" Link="Installer\ProgressCounter.cs"/>
     </ItemGroup>
 
 </Project>

@@ -29,7 +29,9 @@ internal static class ServicePaths
     }
 
     /// <summary>По этому ключу окно установщика видит, что служба подключена: в её закрытую папку оно заглянуть не может. Секретов в нём нет.</summary>
-    private const string Marker = @"SOFTWARE\ToadFlow\RevitServerAgent";
+    private const string Marker = Vendor + @"\RevitServerAgent";
+
+    private const string Vendor = @"SOFTWARE\ToadFlow";
 
     public static void MarkConnected()
     {
@@ -43,6 +45,9 @@ internal static class ServicePaths
         try
         {
             Registry.LocalMachine.DeleteSubKeyTree(Marker, throwOnMissingSubKey: false);
+            // Общий раздел ToadFlow — только если в нём больше ничего нет.
+            using (var parent = Registry.LocalMachine.OpenSubKey(Vendor))
+                if (parent is { SubKeyCount: 0, ValueCount: 0 }) Registry.LocalMachine.DeleteSubKey(Vendor, throwOnMissingSubKey: false);
             if (Directory.Exists(Root)) Directory.Delete(Root, true);
             return 0;
         }
