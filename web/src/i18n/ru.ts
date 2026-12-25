@@ -18,6 +18,28 @@ const machinesWord = (n: number) => (n % 10 === 1 && n % 100 !== 11 ? 'маши�
 // Все подписи интерфейса в одном месте — чтобы позже можно было добавить английский.
 export const t = {
   appName: 'ToadFlow',
+  /** Нагрузка машины сервера: плашка «Обзора» и страница «Сервер». */
+  serverLoad: {
+    title: 'Нагрузка',
+    more: 'Подробнее',
+    status: { ok: 'в норме', warn: 'высокая нагрузка', bad: 'перегружен' },
+    cpu: 'Процессор',
+    ram: 'Память',
+    net: 'Сеть',
+    disk: 'Диск',
+    diskIo: 'Диск: чтение и запись',
+    cores: (n: number) => `${n} ${pluralWord(n, ['ядро', 'ядра', 'ядер'])}`,
+    of: (total: string) => `из ${total}`,
+    free: (free: string) => `свободно ${free}`,
+    noData: 'нет данных',
+    netHint: 'Сервер не видит сетевые карты машины: в docker-compose.yml нет строки /sys:/host/sys:ro.',
+    collecting: 'Графики появятся через пару минут: история копится с запуска сервера.',
+    unavailable: 'Нагрузка недоступна: сервер не получает показания этой машины.',
+    ranges: { hour: 'Час', day: 'Сутки' },
+    series: { cpu: 'среднее', cpuMax: 'пик', ram: 'занято', swap: 'своп', netIn: 'принято', netOut: 'отдано', read: 'чтение', write: 'запись' },
+    loadAverage: (load: string, cores: string) => `Средняя нагрузка ${load} на ${cores}`,
+    diskBusy: (busy: string) => `диск занят ${busy}`,
+  },
   /** Пояснения к заголовкам-терминам: всплывают при наведении (HeaderHint). */
   hints: {
     loi: {

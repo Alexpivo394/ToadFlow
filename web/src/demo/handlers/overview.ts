@@ -8,6 +8,7 @@ import { moduleOfKind } from '../seed/export';
 import { error, json, noContent } from '../server/http';
 import { moduleViews, serverStats } from './core';
 import { canSeeModule, kindsOf } from './export';
+import { serverLoad } from './serverLoad';
 
 // «Обзор», лента «Что происходит», «Для вас», уведомления.
 // Сверка с сервером: Overview/OverviewEndpoints.cs, CoreAttention.cs, OverviewFeed.cs, OverviewPulse.cs, PersonalEndpoints.cs,
@@ -260,6 +261,7 @@ export function registerOverview({ db, router }: Runtime): void {
     const view: OverviewView = { attention, tiles, server, pulse: pulse(db) };
     return json(view);
   });
+  router.on('GET', '/api/overview/server-load', ({ query }) => json(serverLoad(db.now().getTime(), query.get('range') === 'day' ? 'day' : 'hour')));
   router.on('GET', '/api/overview/feed', ({ user }) => json(feed(db, user)));
   router.on(
     'POST',

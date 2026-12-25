@@ -8,6 +8,12 @@ const server = {
   workers: [{ module: 'clash', title: 'Движок коллизий', lastSeenAt: '2026-11-21T09:59:00Z', online: true }],
 };
 
+const load = {
+  cores: 12, load1: 1.5, ramTotal: 20 * 1024 ** 3, swapTotal: 4 * 1024 ** 3,
+  now: { at: '2026-12-25T10:00:00Z', cpu: 23.4, cpuMax: 23.4, ramUsed: 17 * 1024 ** 3, swapUsed: 0, netIn: 4.2 * 1024 ** 2, netOut: 1.1 * 1024 ** 2, diskRead: 12 * 1024 ** 2, diskWrite: 3 * 1024 ** 2, diskBusy: 5 },
+  points: [],
+};
+
 const series = Array.from({ length: 14 }, (_, i) => i);
 
 const tiles = [
@@ -180,6 +186,29 @@ describe('OverviewPage', () => {
     expect(await within(block).findByText('62 %')).toBeTruthy();
     expect(within(block).getByText(/3\.0\.0/)).toBeTruthy();
     expect(within(block).getByText(/Движок коллизий/)).toBeTruthy();
+  });
+
+  it('server card shows live CPU, memory, network and disk with a warning at 80 percent', async () => {
+    renderApp('/', { ...responses(), '/api/overview/server-load': load });
+
+    const block = await screen.findByRole('region', { name: 'Сервер' });
+    expect((await within(block).findByRole('group', { name: 'Процессор' })).textContent).toContain('23 %12 ядер');
+    const ram = within(block).getByRole('group', { name: 'Память' });
+    expect(ram.textContent).toContain('17 ГБ из 20 ГБ');
+    expect(within(ram).getByText('85 %').dataset.tone).toBe('warn');
+    expect(within(block).getByRole('group', { name: 'Сеть' }).textContent).toContain('↓ 4,2 МБ/с↑ 1,1 МБ/с');
+    expect(within(block).getByRole('group', { name: 'Диск' }).textContent).toContain('62 %свободно 380 ГБчтение 12 МБ/с · запись 3 МБ/с');
+    expect(within(block).getByText('высокая нагрузка')).toBeTruthy();
+    expect(within(block).getByRole('link', { name: 'Подробнее' }).getAttribute('href')).toBe('/admin/server');
+  });
+
+  it('server card says there is no network data and hides the link from a viewer', async () => {
+    const noNet = { ...load, now: { ...load.now, netIn: null, netOut: null } };
+    renderApp('/', { ...responses(), '/api/overview/server-load': noNet, '/api/auth/me': { ...operator, role: 'Viewer' } });
+
+    const net = await screen.findByRole('group', { name: 'Сеть' });
+    expect(net.textContent).toContain('—нет данных');
+    expect(screen.queryByRole('link', { name: 'Подробнее' })).toBeNull();
   });
 
   it('live feed lists what happened, newest first', async () => {

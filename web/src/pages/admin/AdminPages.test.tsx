@@ -47,6 +47,21 @@ describe('Administration pages', () => {
     expect(screen.queryByRole('button', { name: 'Сохранить' })).toBeNull();
   });
 
+  it('server page draws load charts and asks for the day', async () => {
+    const point = { at: '2026-12-25T10:00:00Z', cpu: 23.4, cpuMax: 60, ramUsed: 5 * 1024 ** 3, swapUsed: 0, netIn: null, netOut: null, diskRead: 0, diskWrite: 0, diskBusy: 1.5 };
+    const load = { cores: 12, load1: 1.5, ramTotal: 20 * 1024 ** 3, swapTotal: 4 * 1024 ** 3, now: point, points: [point, point] };
+    const urls: string[] = [];
+    renderApp('/admin/server', { '/api/auth/me': coordinator, '/api/server': server, '/api/settings': general, '/api/overview/server-load': (url: string) => {
+      urls.push(url);
+      return load;
+    } });
+
+    expect(await screen.findByText('23,4 % · Средняя нагрузка 1,5 на 12 ядер')).toBeTruthy();
+    expect(within(screen.getByRole('region', { name: 'Сеть' })).getByText('нет данных')).toBeTruthy();
+    fireEvent.click(screen.getByText('Сутки'));
+    await waitFor(() => expect(urls.some((url) => url.includes('range=day'))).toBe(true));
+  });
+
   it('events page sends actor, kind and period to the server', async () => {
     const urls: string[] = [];
     renderApp('/admin/events', {

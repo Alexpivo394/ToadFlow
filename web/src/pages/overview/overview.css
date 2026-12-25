@@ -35,6 +35,20 @@
 .ov-dot[data-tone='todo'] { background: var(--mantine-color-blue-6); }
 .ov-dot[data-tone='idle'] { background: var(--mantine-color-gray-5); }
 
+.ov-dot[data-tone='warn'] { background: var(--mantine-color-orange-5); }
+
+/* Нагрузка сервера: четыре показателя, под каждым — график за час во всю ширину. */
+.ov-loads { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.ov-load {
+  position: relative; overflow: hidden; padding: 10px 12px 46px; border-radius: 12px;
+  border: 1px solid var(--mantine-color-default-border); background: var(--mantine-color-default-hover);
+}
+.ov-load-value { font-size: 22px; font-weight: 700; line-height: 1.3; letter-spacing: -0.3px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.ov-load-value[data-tone='warn'] { color: light-dark(var(--mantine-color-orange-8), var(--mantine-color-orange-4)); }
+.ov-load-value[data-tone='bad'] { color: light-dark(var(--mantine-color-red-7), var(--mantine-color-red-5)); }
+.ov-load-note { font-variant-numeric: tabular-nums; }
+.ov-load-spark { position: absolute; left: 0; right: 0; bottom: 0; width: 100%; height: 40px; }
+
 .ov-chip {
   display: inline-flex; align-items: center; gap: 10px; padding: 9px 14px; border-radius: 12px; font-size: 14px;
   background: var(--mantine-color-body); border: 1px solid var(--mantine-color-default-border); color: inherit; text-decoration: none;

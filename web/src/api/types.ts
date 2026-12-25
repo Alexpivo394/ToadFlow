@@ -348,6 +348,29 @@ export interface ServerStats {
   workers: { module: string; title: string; lastSeenAt: string | null; online: boolean }[];
 }
 
+/** Нагрузка машины сервера за промежуток; байты в секунду, null — показателя нет. */
+export interface ServerLoadPoint {
+  at: string;
+  cpu: number | null;
+  cpuMax: number | null;
+  ramUsed: number;
+  swapUsed: number;
+  netIn: number | null;
+  netOut: number | null;
+  diskRead: number | null;
+  diskWrite: number | null;
+  diskBusy: number | null;
+}
+
+export interface ServerLoadView {
+  cores: number;
+  load1: number;
+  ramTotal: number;
+  swapTotal: number;
+  now: ServerLoadPoint;
+  points: ServerLoadPoint[];
+}
+
 export interface OverviewView {
   attention: AttentionItem[];
   tiles: OverviewTile[];
