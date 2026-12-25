@@ -51,6 +51,9 @@ public static class ServerSetup
         builder.Services.AddSchedules();
         builder.Services.AddSingleton<ServerStart>();
         builder.Services.AddScoped<ServerStatsReader>();
+        builder.Services.AddSingleton<IServerLoadSource>(_ => LinuxLoadSource.OfMachine());
+        builder.Services.AddSingleton<ServerLoadHistory>();
+        builder.Services.AddHostedService<ServerLoadSampler>();
         builder.Services.AddScoped<CoreAttention>();
         builder.Services.AddScoped<AttentionResolutions>();
         builder.Services.AddScoped<OverviewPulseReader>();

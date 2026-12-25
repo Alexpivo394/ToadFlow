@@ -71,6 +71,8 @@ services:
       - clash:/data/clash
       # Картинки семейств, снятые фермой; сами файлы семейств лежат в сетевой папке библиотеки
       - families:/data/families
+      # Сетевые карты машины для графика «Сеть» на «Обзоре» (только чтение): свои /sys и /proc контейнера показывают лишь его трафик
+      - /sys:/host/sys:ro
     # В образе aspnet нет curl: сервер сам запрашивает свой /api/health (503, если нет базы)
     healthcheck:
       test: ["CMD", "dotnet", "ToadFlow.Server.Host.dll", "--healthcheck"]

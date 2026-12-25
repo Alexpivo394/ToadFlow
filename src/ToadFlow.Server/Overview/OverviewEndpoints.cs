@@ -8,6 +8,7 @@ namespace ToadFlow.Server.Overview;
 
 /// <summary>
 ///     <c>GET /api/overview</c> — «Обзор»: что требует внимания, плитка на включённый модуль, сведения о сервере.
+///     <c>GET /api/overview/server-load?range=hour|day</c> — нагрузка машины сервера из памяти, без базы; 204 — показаний нет.
 ///     <c>GET /api/server</c> — только сведения о сервере (страница «Сервер», с координатора).
 /// </summary>
 public static class OverviewEndpoints
@@ -15,12 +16,20 @@ public static class OverviewEndpoints
     public static void MapOverview(this RouteGroupBuilder api)
     {
         api.MapGet("/overview", OverviewAsync);
+        api.MapGet("/overview/server-load", ServerLoad);
         api.MapOverviewFeed();
         api.MapPost("/overview/attention/{module}/resolve", ResolveAsync).RequireAuthorization(Policies.Operator);
     }
 
     public static void MapServerStats(this RouteGroupBuilder staff) =>
         staff.MapGet("/server", (ServerStatsReader stats, CancellationToken ct) => stats.ReadAsync(ct));
+
+    private static IResult ServerLoad(string? range, ServerLoadHistory history, TimeProvider time)
+    {
+        ServerLoadRange? parsed = range switch { null or "" or "hour" => ServerLoadRange.Hour, "day" => ServerLoadRange.Day, _ => null };
+        if (parsed is not { } known) return Results.BadRequest(new { error = "range — hour или day" });
+        return history.View(known, time.GetUtcNow()) is { } view ? Results.Ok(view) : Results.NoContent();
+    }
 
     /// <summary>
     ///     «Решено» у строки ошибок модуля: ошибки до этого момента больше не считаются ни в «Требует внимания», ни в «Для вас»; новые
