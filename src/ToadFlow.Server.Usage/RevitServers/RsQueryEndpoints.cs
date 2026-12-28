@@ -41,7 +41,7 @@ public sealed record RsOperationView(Guid Id, string Kind, int Year, DateTimeOff
 public sealed record RsModelView(Guid Guid, int Year, string Path, long SizeBytes, long? GrowthBytes, int Versions, int Syncs, IReadOnlyList<string> Authors,
     DateTimeOffset? ModifiedAt, DateTimeOffset? DeletedAt);
 
-public sealed record RsLockView(int Year, string Path, string? User, DateTimeOffset Since, DateTimeOffset SeenAt);
+public sealed record RsLockView(int Year, string Path, string? User, int? Options, int? LockType, DateTimeOffset Since, DateTimeOffset SeenAt);
 
 public sealed record RsErrorView(int Year, string Source, string Kind, int Count, DateTimeOffset LastAt, string? Text);
 
@@ -242,7 +242,7 @@ public static class RsQueryEndpoints
 
     private static async Task<IReadOnlyList<RsLockView>> LocksAsync(Guid id, UsageQuery query, CancellationToken ct) =>
         await query.Db.Set<RsLock>().AsNoTracking().Where(l => l.ServerId == id).OrderBy(l => l.Since)
-            .Select(l => new RsLockView(l.Year, l.Path, l.UserName, l.Since, l.SeenAt)).ToListAsync(ct);
+            .Select(l => new RsLockView(l.Year, l.Path, l.UserName, l.Options, l.LockType, l.Since, l.SeenAt)).ToListAsync(ct);
 
     private static async Task<IReadOnlyList<RsErrorView>> ErrorsAsync(Guid id, HttpRequest request, UsageQuery query, CancellationToken ct)
     {

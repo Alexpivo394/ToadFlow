@@ -293,6 +293,10 @@ export interface ServerLock {
   year: number;
   path: string;
   user: string | null;
+  /** Флаги Revit Server: 1 — чтение, 2 — запись, 128 — совместная; null — агент 3.9.0 их не присылает. */
+  options: number | null;
+  /** 0 — данные модели, 1 — права на элементы. */
+  lockType: number | null;
   since: string;
   seenAt: string;
 }

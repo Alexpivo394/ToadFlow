@@ -60,7 +60,7 @@ public static class RevitServerFixtures
 
     public static JsonObject Locks(int year, params (string Path, DateTimeOffset Since)[] locks) => Node(new
     {
-        type = "locks", at = DateTimeOffset.UtcNow, year, locks = locks.Select(l => new { guid = Model1, path = l.Path, user = "ivanov", since = l.Since })
+        type = "locks", at = DateTimeOffset.UtcNow, year, locks = locks.Select(l => new { guid = Model1, path = l.Path, user = "ivanov", since = l.Since, options = 131, lockType = 0 })
     });
 
     private sealed record CodeBody(string Code);

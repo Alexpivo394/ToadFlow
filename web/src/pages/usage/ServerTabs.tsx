@@ -123,6 +123,7 @@ export function ServerLocks({ base }: { base: string }) {
   const columns: Column<ServerLock>[] = [
     { key: 'path', title: t.usage.model, render: (l) => <Text size="sm" title={l.path}>{modelName(l.path)}</Text>, sort: (l) => modelName(l.path) },
     { key: 'user', title: t.usage.lockedBy, render: (l) => l.user ?? '—', sort: (l) => l.user },
+    { key: 'lockType', title: t.usage.lockType, hint: t.hints.usage.lockType, render: (l) => lockType(l) ?? '—', sort: lockType },
     { key: 'since', title: t.usage.lockedSince, render: (l) => formatDateTime(l.since), sort: (l) => l.since },
     { key: 'for', title: t.usage.lockedFor, render: (l) => formatDuration(held(l)), sort: held },
   ];
@@ -133,6 +134,14 @@ export function ServerLocks({ base }: { base: string }) {
       </QueryState>
     </Block>
   );
+}
+
+/** «Запись, совместная · права на элементы»; null — тип неизвестен. */
+function lockType({ options, lockType: target }: ServerLock): string | null {
+  const names = t.usage.lockTypes;
+  const access = options === null ? null : options & 2 ? (options & 1 ? names.readWrite : names.write) : options & 1 ? names.read : null;
+  if (options === null || access === null) return null;
+  return `${access}${options & 128 ? `, ${names.shared}` : ''}${target === 1 ? ` · ${names.permissions}` : ''}`;
 }
 
 /** Сколько держали на момент последней проверки: жива ли блокировка сейчас, агент узнает на следующей. */

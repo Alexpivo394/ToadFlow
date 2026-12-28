@@ -3861,6 +3861,14 @@ namespace ToadFlow.Server.Data.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("guid");
 
+                    b.Property<int?>("LockType")
+                        .HasColumnType("integer")
+                        .HasColumnName("lock_type");
+
+                    b.Property<int?>("Options")
+                        .HasColumnType("integer")
+                        .HasColumnName("options");
+
                     b.Property<DateTimeOffset>("SeenAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("seen_at");

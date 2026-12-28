@@ -62,7 +62,8 @@ public sealed class LockCollector(int year, RestClient rest, ModelActivity activ
             ["year"] = year,
             ["locks"] = new JsonArray(locks.Values.Select(l => (JsonNode)new JsonObject
             {
-                ["guid"] = guids[l.Path], ["path"] = l.Path, ["user"] = l.User, ["since"] = l.Since
+                ["guid"] = guids[l.Path], ["path"] = l.Path, ["user"] = l.User, ["since"] = l.Since,
+                ["options"] = l.Options, ["lockType"] = l.Type
             }).ToArray())
         }]);
     }

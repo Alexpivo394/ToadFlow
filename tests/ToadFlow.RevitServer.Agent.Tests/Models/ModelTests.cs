@@ -118,6 +118,8 @@ public class ModelTests : IDisposable
         found["path"]!.ToString().ShouldBe("Б.rvt");
         ((Guid)found["guid"]!).ShouldBe(Two);
         ((DateTimeOffset)found["since"]!).ShouldBe(Now.AddHours(-20));
+        ((int)found["options"]!).ShouldBe(131);
+        ((int)found["lockType"]!).ShouldBe(0);
 
         // Дальше — только активные и уже заблокированные
         _rest.Asked.Clear();

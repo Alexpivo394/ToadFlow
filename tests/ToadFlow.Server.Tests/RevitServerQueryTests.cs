@@ -212,8 +212,27 @@ public class RevitServerQueryTests : ServerTest
         model["versions"]!.GetValue<int>().ShouldBe(4);
         model["syncs"]!.GetValue<int>().ShouldBe(1);
         model["authors"]!.AsArray().Count.ShouldBe(2);
-        (await GetAsync($"/api/usage/servers/{_id}/locks")).AsArray().ShouldHaveSingleItem()!["user"]!.GetValue<string>().ShouldBe("ivanov");
+        var held = (await GetAsync($"/api/usage/servers/{_id}/locks")).AsArray().ShouldHaveSingleItem()!;
+        held["user"]!.GetValue<string>().ShouldBe("ivanov");
+        held["options"]!.GetValue<int>().ShouldBe(131);
+        held["lockType"]!.GetValue<int>().ShouldBe(0);
         (await GetAsync($"/api/usage/servers/{_id}/errors")).AsArray().ShouldHaveSingleItem()!["count"]!.GetValue<int>().ShouldBe(5);
+    }
+
+    /// <summary>Агент 3.9.0 тип блокировки не присылает.</summary>
+    [Test]
+    public async Task Locks_OldAgent_TypeUnknown()
+    {
+        await ConnectAsync();
+        var item = Locks(2024, (Path1, Start));
+        var sent = item["locks"]!.AsArray()[0]!.AsObject();
+        sent.Remove("options");
+        sent.Remove("lockType");
+        await SendServerAsync(_agent, item);
+
+        var held = (await GetAsync($"/api/usage/servers/{_id}/locks")).AsArray().ShouldHaveSingleItem()!;
+        held["options"].ShouldBeNull();
+        held["lockType"].ShouldBeNull();
     }
 
     private async Task<string[]> AttentionAsync()

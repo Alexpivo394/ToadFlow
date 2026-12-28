@@ -8,7 +8,9 @@ public sealed record ModelInfo(Guid Guid, long SizeBytes, DateTimeOffset? Modifi
 
 public sealed record ModelVersion(DateTimeOffset At, long SizeBytes, string? Author);
 
-public sealed record ModelLock(string Path, string? User, DateTimeOffset Since);
+/// <param name="Options">Флаги Revit Server: 1 — чтение, 2 — запись, 128 — совместная.</param>
+/// <param name="Type">0 — данные модели, 1 — права на элементы.</param>
+public sealed record ModelLock(string Path, string? User, DateTimeOffset Since, int? Options, int? Type);
 
 /// <summary>
 ///     REST самого Revit Server. Только чтение, по одному запросу и с паузой после каждого: ответ делает тот же процесс, что
@@ -44,7 +46,8 @@ public sealed partial class RestClient(HttpClient http, TimeSpan pause)
         if (body.RootElement.TryGetProperty("ModelLocksInProgress", out var items) && items.ValueKind == JsonValueKind.Array)
             foreach (var item in items.EnumerateArray())
                 if (Date(item, "TimeStamp") is { } since)
-                    locks.Add(new ModelLock((Text(item, "ModelPath") ?? path).Replace('\\', '/'), Text(item, "UserName"), since));
+                    locks.Add(new ModelLock((Text(item, "ModelPath") ?? path).Replace('\\', '/'), Text(item, "UserName"), since,
+                        Code(item, "ModelLockOptions"), Code(item, "ModelLockType")));
         return locks;
     }
 
@@ -82,6 +85,9 @@ public sealed partial class RestClient(HttpClient http, TimeSpan pause)
 
     private static long Number(JsonElement item, string name) =>
         item.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.Number && value.TryGetInt64(out var number) ? number : 0;
+
+    private static int? Code(JsonElement item, string name) =>
+        item.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.Number && value.TryGetInt32(out var number) && number >= 0 ? number : null;
 
     private static string? Text(JsonElement item, string name) =>
         item.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.String && value.GetString() is { Length: > 0 } text ? text : null;

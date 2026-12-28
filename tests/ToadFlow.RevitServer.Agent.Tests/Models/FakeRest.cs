@@ -25,7 +25,7 @@ public sealed class FakeRest : HttpMessageHandler
 
     public void Lock(string path, DateTimeOffset? since) => Answers[$"{path}/directoryinfo"] = since is null
         ? """{"ModelLocksInProgress":null}"""
-        : $$"""{"ModelLocksInProgress":[{"Age":"PT3M","ModelPath":"{{path.Replace("/", "\\\\")}}","TimeStamp":"\/Date({{since.Value.ToUnixTimeMilliseconds()}})\/","UserName":"ivanov"}]}""";
+        : $$"""{"ModelLocksInProgress":[{"Age":"PT3M","ModelLockOptions":131,"ModelLockType":0,"ModelPath":"{{path.Replace("/", "\\\\")}}","TimeStamp":"\/Date({{since.Value.ToUnixTimeMilliseconds()}})\/","UserName":"ivanov"}]}""";
 
     protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct)
     {

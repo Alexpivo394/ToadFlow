@@ -177,6 +177,13 @@ public sealed class RsLock
     public string Path { get; set; } = "";
     public Guid? Guid { get; set; }
     public string? UserName { get; set; }
+
+    /// <summary>Флаги Revit Server: 1 — чтение, 2 — запись, 128 — совместная. Агент 3.9.0 не присылает.</summary>
+    public int? Options { get; set; }
+
+    /// <summary>0 — данные модели, 1 — права на элементы.</summary>
+    public int? LockType { get; set; }
+
     public DateTimeOffset Since { get; set; }
     public DateTimeOffset SeenAt { get; set; }
 }

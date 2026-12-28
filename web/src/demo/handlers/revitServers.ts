@@ -121,7 +121,7 @@ export function registerRevitServers({ db, router }: Runtime): void {
   const locksOf = (s: DemoServer): ServerLock[] => {
     const model = db.models.find((m) => s.strain > 1 && s.years.includes(m.revitYear));
     const user = db.users.find((u) => u.role === 'Designer' && !u.isPending);
-    return model && !s.disabled ? [{ year: model.revitYear, path: serverPath(model), user: user?.login ?? null, since: iso(now() - 47 * 60_000), seenAt: iso(now() - 30_000) }] : [];
+    return model && !s.disabled ? [{ year: model.revitYear, path: serverPath(model), user: user?.login ?? null, options: 131, lockType: 0, since: iso(now() - 47 * 60_000), seenAt: iso(now() - 30_000) }] : [];
   };
 
   router.on('GET', '/api/usage/servers', ({ query }) => {

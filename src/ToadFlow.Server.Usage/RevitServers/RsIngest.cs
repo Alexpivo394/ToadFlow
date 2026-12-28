@@ -247,9 +247,10 @@ public sealed class RsIngest(ToadFlowDb db, TimeProvider time)
         var year = Year(r);
         var commands = new List<NpgsqlBatchCommand> { Command("DELETE FROM usage_rs_locks WHERE server_id = $1 AND year = $2", serverId, year) };
         commands.AddRange(r.List("locks").Select(l => Command("""
-            INSERT INTO usage_rs_locks (server_id, year, path, guid, user_name, since, seen_at) VALUES ($1, $2, $3, $4, $5, $6, $7)
+            INSERT INTO usage_rs_locks (server_id, year, path, guid, user_name, since, seen_at, options, lock_type) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
             ON CONFLICT (server_id, year, path) DO UPDATE SET since = LEAST(usage_rs_locks.since, excluded.since)
-            """, serverId, year, l.Required("path", 1000).Replace('\\', '/').Trim('/'), l.OptionalGuid("guid"), l.Text("user", 200), l.Time("since"), at)));
+            """, serverId, year, l.Required("path", 1000).Replace('\\', '/').Trim('/'), l.OptionalGuid("guid"), l.Text("user", 200), l.Time("since"), at,
+            l.Count("options"), l.Count("lockType"))));
         return commands;
     }
 
