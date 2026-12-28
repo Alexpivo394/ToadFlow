@@ -8,7 +8,8 @@ public sealed class FakeRest : HttpMessageHandler
 {
     private int _now;
 
-    public Dictionary<string, string> Answers { get; } = [];
+    /// <summary>Блокировки из админки спрашивают у корня; без них настоящий сервер отвечает <c>null</c>.</summary>
+    public Dictionary<string, string> Answers { get; } = new() { ["descendent/locks"] = """{"Path":"","DescendentHasLockContext":false,"Items":null}""" };
     public List<string> Asked { get; } = [];
     public List<string> Violations { get; } = [];
     public bool Down { get; set; }
@@ -26,6 +27,9 @@ public sealed class FakeRest : HttpMessageHandler
     public void Lock(string path, DateTimeOffset? since) => Answers[$"{path}/directoryinfo"] = since is null
         ? """{"ModelLocksInProgress":null}"""
         : $$"""{"ModelLocksInProgress":[{"Age":"PT3M","ModelLockOptions":131,"ModelLockType":0,"ModelPath":"{{path.Replace("/", "\\\\")}}","TimeStamp":"\/Date({{since.Value.ToUnixTimeMilliseconds()}})\/","UserName":"ivanov"}]}""";
+
+    public void AdminLock(params string[] paths) => Answers["descendent/locks"] =
+        "{\"Path\":\"\",\"DescendentHasLockContext\":false,\"Items\":[" + string.Join(",", paths.Select(p => $"\"{p.Replace("/", "\\\\")}\"")) + "]}";
 
     protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct)
     {

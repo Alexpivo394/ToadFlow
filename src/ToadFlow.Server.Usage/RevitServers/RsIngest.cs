@@ -240,7 +240,7 @@ public sealed class RsIngest(ToadFlowDb db, TimeProvider time)
         ON CONFLICT (server_id, year, guid, day) DO UPDATE SET versions = excluded.versions, size_bytes = excluded.size_bytes, authors = excluded.authors
         """, serverId, Year(r), r.Guid("guid"), r.Day("day"), r.Count("versions") ?? 0, r.Amount("sizeBytes") ?? 0, r.Strings("authors", 200));
 
-    /// <summary>Снимок блокировок года заменяет прежний целиком.</summary>
+    /// <summary>Снимок года заменяет прежний целиком; у блокировок админки остаётся время, когда их увидели впервые.</summary>
     private static List<NpgsqlBatchCommand> Locks(ItemReader r, Guid serverId)
     {
         var at = r.Time("at");
@@ -251,6 +251,14 @@ public sealed class RsIngest(ToadFlowDb db, TimeProvider time)
             ON CONFLICT (server_id, year, path) DO UPDATE SET since = LEAST(usage_rs_locks.since, excluded.since)
             """, serverId, year, l.Required("path", 1000).Replace('\\', '/').Trim('/'), l.OptionalGuid("guid"), l.Text("user", 200), l.Time("since"), at,
             l.Count("options"), l.Count("lockType"))));
+        if (!r.Has("adminLocks")) return commands; // агент до 3.9.3 или Revit Server не ответил
+
+        var paths = r.Strings("adminLocks", 1000).Select(p => p.Replace('\\', '/').Trim('/')).Where(p => p.Length > 0).Distinct().ToArray();
+        commands.Add(Command("DELETE FROM usage_rs_admin_locks WHERE server_id = $1 AND year = $2 AND NOT path = ANY($3)", serverId, year, paths));
+        commands.Add(Command("""
+            INSERT INTO usage_rs_admin_locks (server_id, year, path, since, seen_at) SELECT $1, $2, p, $4, $4 FROM unnest($3) p
+            ON CONFLICT (server_id, year, path) DO UPDATE SET seen_at = excluded.seen_at
+            """, serverId, year, paths, at));
         return commands;
     }
 

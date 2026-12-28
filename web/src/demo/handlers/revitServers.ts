@@ -119,9 +119,13 @@ export function registerRevitServers({ db, router }: Runtime): void {
   }
 
   const locksOf = (s: DemoServer): ServerLock[] => {
-    const model = db.models.find((m) => s.strain > 1 && s.years.includes(m.revitYear));
+    const [locked, busy] = s.strain > 1 && !s.disabled ? db.models.filter((m) => s.years.includes(m.revitYear)) : [];
     const user = db.users.find((u) => u.role === 'Designer' && !u.isPending);
-    return model && !s.disabled ? [{ year: model.revitYear, path: serverPath(model), user: user?.login ?? null, options: 131, lockType: 0, since: iso(now() - 47 * 60_000), seenAt: iso(now() - 30_000) }] : [];
+    const seenAt = iso(now() - 30_000);
+    return [
+      ...(locked ? [{ year: locked.revitYear, path: serverPath(locked), admin: true, user: null, options: null, lockType: null, since: iso(now() - 47 * 60_000), seenAt }] : []),
+      ...(busy ? [{ year: busy.revitYear, path: serverPath(busy), admin: false, user: user?.login ?? null, options: 0, lockType: 0, since: iso(now() - 95_000), seenAt }] : []),
+    ];
   };
 
   router.on('GET', '/api/usage/servers', ({ query }) => {
@@ -144,7 +148,7 @@ export function registerRevitServers({ db, router }: Runtime): void {
       collectors: ['log', 'models', 'locks'].flatMap((name) => s.years.map((year) => ({ name, year: year as number | null, ok: true, message: null })))
         .concat([{ name: 'load', year: null, ok: true, message: null }, { name: 'services', year: null, ok: true, message: null }]),
       syncMedianMs: middle(syncs.map((o) => o.durationMs)), syncServerShare: total ? syncs.reduce((n, o) => n + o.serverMs, 0) / total : null,
-      redos: syncs.reduce((n, o) => n + o.redos, 0), stalls: stalls(s, from, to).length, locks: locksOf(s).length,
+      redos: syncs.reduce((n, o) => n + o.redos, 0), stalls: stalls(s, from, to).length, locks: locksOf(s).filter((l) => l.admin).length,
       methods: methods.map(([name, times, ms]) => {
         const count = Math.round(syncs.length * times * 4);
         return { name, count, totalMs: Math.round(count * ms * s.strain), maxMs: Math.round(ms * 40 * s.strain) };
@@ -263,10 +267,10 @@ export function registerRevitServers({ db, router }: Runtime): void {
       const item = (text: string, tab: string) => ({ level: 'Problem' as const, text: `Сервер Revit ${s.name}: ${text}`, link: `${page}?tab=${tab}`, module: 'usage', minRole: 'Viewer' as const });
       if (s.disabled) return [];
       const low = s.disks.filter((d) => d.freeBytes < db.usage.settings.serverLowDiskGb * GB || d.freeBytes < d.totalBytes * (db.usage.settings.serverLowDiskPercent / 100));
-      const long = locksOf(s).filter((l) => now() - Date.parse(l.since) > db.usage.settings.serverLockMinutes * 60_000);
+      const long = locksOf(s).filter((l) => l.admin && now() - Date.parse(l.since) > db.usage.settings.serverLockMinutes * 60_000);
       return [
         ...low.map((d) => item(`на диске ${d.drive} свободно ${Math.round(d.freeBytes / GB)} ГБ`, 'server')),
-        ...long.map((l) => item(`модель «${l.path.split('/').at(-1)}» заблокирована дольше ${db.usage.settings.serverLockMinutes} минут`, 'locks')),
+        ...long.map((l) => item(`модель «${l.path.split('/').at(-1)}» заблокирована в админке Revit Server дольше ${db.usage.settings.serverLockMinutes} минут`, 'locks')),
       ];
     }),
   });

@@ -40,7 +40,11 @@ function render(path: string, role = 'Viewer', answer: ServerCard = card) {
     '/api/usage/servers/s1/load': { stepMinutes: 60, points: [] },
     '/api/usage/servers/s1/operations': log([operation]),
     '/api/usage/servers/s1/models': [model({ path: 'Дом/КР.rvt' })],
-    '/api/usage/servers/s1/locks': [{ year: 2024, path: 'Дом/ОВ.rvt', user: 'sidorov', options: 130, lockType: 0, since: '2026-12-25T06:00:00Z', seenAt: '2026-12-25T06:45:00Z' }],
+    '/api/usage/servers/s1/locks': [
+      { year: 2024, path: 'Дом/КР.rvt', admin: true, user: null, options: null, lockType: null, since: '2026-12-25T06:00:00Z', seenAt: '2026-12-25T06:30:00Z' },
+      { year: 2024, path: 'Дом/ОВ.rvt', admin: false, user: 'sidorov', options: 130, lockType: 0, since: '2026-12-25T06:00:00Z', seenAt: '2026-12-25T06:45:00Z' },
+      { year: 2024, path: 'Дом/АР.rvt', admin: false, user: 'petrova', options: 0, lockType: 0, since: '2026-12-25T06:00:00Z', seenAt: '2026-12-25T06:01:00Z' },
+    ],
     '/api/usage/servers/s1/errors': [{ year: 2024, source: 'ModelService', kind: 'ModelMissingException', count: 3, lastAt: '2026-12-25T06:00:00Z', text: null }],
   }, path);
   return requested;
@@ -73,6 +77,9 @@ describe('ServerPage', () => {
     expect(await screen.findByText('sidorov')).toBeTruthy();
     expect(screen.getByText('45 мин 00 с')).toBeTruthy();
     expect(screen.getByText('Запись, совместная')).toBeTruthy();
+    expect(screen.getByText('не указан')).toBeTruthy();
+    expect(screen.getAllByText('Заблокирована')).toHaveLength(1);
+    expect(screen.getAllByText('Операция Revit')).toHaveLength(2);
   });
 
   it('errors are explained in words', async () => {

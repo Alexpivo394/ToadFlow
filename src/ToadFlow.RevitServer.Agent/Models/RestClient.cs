@@ -8,7 +8,8 @@ public sealed record ModelInfo(Guid Guid, long SizeBytes, DateTimeOffset? Modifi
 
 public sealed record ModelVersion(DateTimeOffset At, long SizeBytes, string? Author);
 
-/// <param name="Options">Флаги Revit Server: 1 — чтение, 2 — запись, 128 — совместная.</param>
+/// <summary>Незавершённая операция Revit с моделью. Блокировка из админки — другое: <see cref="RestClient.AdminLocksAsync" />.</summary>
+/// <param name="Options">Флаги Revit Server: 0 — не указано, 1 — чтение, 2 — запись, 128 — совместная.</param>
 /// <param name="Type">0 — данные модели, 1 — права на элементы.</param>
 public sealed record ModelLock(string Path, string? User, DateTimeOffset Since, int? Options, int? Type);
 
@@ -49,6 +50,15 @@ public sealed partial class RestClient(HttpClient http, TimeSpan pause)
                     locks.Add(new ModelLock((Text(item, "ModelPath") ?? path).Replace('\\', '/'), Text(item, "UserName"), since,
                         Code(item, "ModelLockOptions"), Code(item, "ModelLockType")));
         return locks;
+    }
+
+    /// <summary>Что заблокировано в админке Revit Server: пути моделей и папок. Кто и когда заблокировал, сервер не сообщает.</summary>
+    public async Task<List<string>> AdminLocksAsync(int year, CancellationToken ct)
+    {
+        using var body = await GetAsync(year, "|", "descendent/locks", ct);
+        return body.RootElement.TryGetProperty("Items", out var items) && items.ValueKind == JsonValueKind.Array
+            ? items.EnumerateArray().Where(i => i.ValueKind == JsonValueKind.String).Select(i => i.GetString()!.Replace('\\', '/')).ToList()
+            : [];
     }
 
     private async Task<JsonDocument> GetAsync(int year, string path, string command, CancellationToken ct)

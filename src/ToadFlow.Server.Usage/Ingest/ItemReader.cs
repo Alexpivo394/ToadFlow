@@ -11,6 +11,9 @@ internal readonly struct ItemReader(JsonElement item, DateTimeOffset now)
     private JsonElement? Get(string name) =>
         item.TryGetProperty(name, out var value) && value.ValueKind is not (JsonValueKind.Null or JsonValueKind.Undefined) ? value : null;
 
+    /// <summary>Поле прислано; <c>null</c> — всё равно что нет.</summary>
+    public bool Has(string name) => Get(name) is not null;
+
     public string? String(string name) => Get(name) is { ValueKind: JsonValueKind.String } value ? value.GetString() : null;
 
     public string? Text(string name, int max) =>

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Group, SegmentedControl, Select, Stack, Switch, Text } from '@mantine/core';
+import { Badge, Group, SegmentedControl, Select, Stack, Switch, Text } from '@mantine/core';
 import { useApi } from '../../api/queries';
 import { DataTable, type Column } from '../../components/DataTable';
 import { QueryState } from '../../components/QueryState';
@@ -122,23 +122,28 @@ export function ServerLocks({ base }: { base: string }) {
   const locks = useApi<ServerLock[]>(['usage', 'servers', `${base}/locks`], `${base}/locks`, { refetchInterval: 60_000 });
   const columns: Column<ServerLock>[] = [
     { key: 'path', title: t.usage.model, render: (l) => <Text size="sm" title={l.path}>{modelName(l.path)}</Text>, sort: (l) => modelName(l.path) },
+    {
+      key: 'state', title: t.usage.lockState, hint: t.hints.usage.lockState, sort: (l) => (l.admin ? 0 : 1),
+      render: (l) => <Badge size="sm" variant="light" color={l.admin ? 'red' : 'gray'}>{l.admin ? t.usage.lockStates.admin : t.usage.lockStates.operation}</Badge>,
+    },
     { key: 'user', title: t.usage.lockedBy, render: (l) => l.user ?? '—', sort: (l) => l.user },
     { key: 'lockType', title: t.usage.lockType, hint: t.hints.usage.lockType, render: (l) => lockType(l) ?? '—', sort: lockType },
-    { key: 'since', title: t.usage.lockedSince, render: (l) => formatDateTime(l.since), sort: (l) => l.since },
+    { key: 'since', title: t.usage.lockedSince, hint: t.hints.usage.lockedSince, render: (l) => formatDateTime(l.since), sort: (l) => l.since },
     { key: 'for', title: t.usage.lockedFor, render: (l) => formatDuration(held(l)), sort: held },
   ];
   return (
     <Block>
       <QueryState query={locks}>
-        {(rows) => rows.length === 0 ? <Empty>{t.usage.locksEmpty}</Empty> : <DataTable rows={rows} columns={columns} rowKey={(l) => `${l.year}-${l.path}`} />}
+        {(rows) => rows.length === 0 ? <Empty>{t.usage.locksEmpty}</Empty> : <DataTable rows={rows} columns={columns} rowKey={(l) => `${l.year}-${l.admin}-${l.path}`} />}
       </QueryState>
     </Block>
   );
 }
 
-/** «Запись, совместная · права на элементы»; null — тип неизвестен. */
+/** «Запись, совместная · права на элементы»; null — тип неизвестен. Настоящие серверы присылают 0 — «не указан». */
 function lockType({ options, lockType: target }: ServerLock): string | null {
   const names = t.usage.lockTypes;
+  if (options === 0) return names.notSet;
   const access = options === null ? null : options & 2 ? (options & 1 ? names.readWrite : names.write) : options & 1 ? names.read : null;
   if (options === null || access === null) return null;
   return `${access}${options & 128 ? `, ${names.shared}` : ''}${target === 1 ? ` · ${names.permissions}` : ''}`;

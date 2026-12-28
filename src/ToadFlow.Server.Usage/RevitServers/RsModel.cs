@@ -81,6 +81,12 @@ internal static class RsModel
             row.Property(l => l.UserName).HasMaxLength(200);
             row.HasOne<RsServer>().WithMany().HasForeignKey(l => l.ServerId).OnDelete(DeleteBehavior.Cascade);
         });
+        model.Entity<RsAdminLock>(row =>
+        {
+            row.ToTable("usage_rs_admin_locks");
+            row.HasKey(l => new { l.ServerId, l.Year, l.Path });
+            row.HasOne<RsServer>().WithMany().HasForeignKey(l => l.ServerId).OnDelete(DeleteBehavior.Cascade);
+        });
     }
 
     private static void Point<T>(EntityTypeBuilder<T> point, string table) where T : RsPoint

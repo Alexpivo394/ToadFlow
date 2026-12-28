@@ -22,7 +22,7 @@ internal static class RsAttention
         if (servers.Count == 0) return [];
 
         var lockedBefore = now.AddMinutes(-settings.ServerLockMinutes);
-        var locked = await db.Set<RsLock>().AsNoTracking().Where(l => l.Since < lockedBefore).GroupBy(l => l.ServerId)
+        var locked = await db.Set<RsAdminLock>().AsNoTracking().Where(l => l.Since < lockedBefore).GroupBy(l => l.ServerId)
             .Select(g => new { g.Key, Count = g.Count() }).ToDictionaryAsync(g => g.Key, g => g.Count, ct);
         var corruptedAfter = now - CorruptedFor;
         var corrupted = await db.Set<RsError>().AsNoTracking().Where(e => e.At >= corruptedAfter && e.Kind.Contains(CorruptedLocks)).Select(e => e.ServerId).Distinct()
@@ -48,7 +48,7 @@ internal static class RsAttention
                          && (d.FreeBytes < d.TotalBytes / 100.0 * settings.ServerLowDiskPercent || d.FreeBytes < settings.ServerLowDiskGb * (1L << 30))))
                 Problem($"на диске {disk.Drive} осталось {Russian.Gigabytes(disk.FreeBytes)}", "server");
             if (locked.GetValueOrDefault(server.Id) is > 0 and var count)
-                Problem($"{count} {Russian.Plural(count, "модель заблокирована", "модели заблокированы", "моделей заблокировано")} дольше {settings.ServerLockMinutes} мин", "locks");
+                Problem($"{count} {Russian.Plural(count, "модель заблокирована", "модели заблокированы", "моделей заблокировано")} в админке Revit Server дольше {settings.ServerLockMinutes} мин", "locks");
             if (corrupted.Contains(server.Id)) Problem("повреждена база блокировок", "errors");
         }
 

@@ -125,13 +125,35 @@ public class ModelTests : IDisposable
         _rest.Asked.Clear();
         activity.Touch(One, Now.AddMinutes(5).LocalDateTime);
         await collector.CollectAsync(Now.AddMinutes(5), default);
-        _rest.Asked.ShouldBe(["А.rvt/directoryinfo", "Б.rvt/directoryinfo"], ignoreOrder: true);
+        _rest.Asked.ShouldBe(["descendent/locks", "А.rvt/directoryinfo", "Б.rvt/directoryinfo"], ignoreOrder: true);
 
         _rest.Asked.Clear();
         _rest.Lock("Б.rvt", null);
         await collector.CollectAsync(Now.AddMinutes(30), default);
-        _rest.Asked.ShouldBe(["Б.rvt/directoryinfo"]);
+        _rest.Asked.ShouldBe(["descendent/locks", "Б.rvt/directoryinfo"], ignoreOrder: true);
         _items[^1]["locks"]!.AsArray().ShouldBeEmpty();
+        _rest.Violations.ShouldBeEmpty();
+    }
+
+    /// <summary>Незавершённая операция и блокировка из админки — разные вещи: одна другую не означает.</summary>
+    [Test]
+    public async Task AdminLocks_SeparateFromOperations()
+    {
+        foreach (var (name, guid) in new[] { ("Проект/А.rvt", One), ("Б.rvt", Two) }) _rest.Model(name, guid, (Now, 1, "a"));
+        var collector = new LockCollector(2024, _rest.Client, new ModelActivity(), () => new Dictionary<Guid, string> { [One] = "Проект/А.rvt", [Two] = "Б.rvt" }, _items.AddRange);
+
+        _rest.Lock("Б.rvt", Now.AddHours(-6));
+        _rest.AdminLock("Проект/А.rvt");
+        await collector.CollectAsync(Now, default);
+        _items[^1]["locks"]!.AsArray().ShouldHaveSingleItem()!["path"]!.ToString().ShouldBe("Б.rvt");
+        _items[^1]["adminLocks"]!.AsArray().Select(l => l!.ToString()).ShouldBe(["Проект/А.rvt"]);
+
+        // Не ответили про админку — операции уходят, а о блокировках админки молчим: «нет» было бы неправдой
+        _rest.Answers.Remove("descendent/locks");
+        await collector.CollectAsync(Now.AddMinutes(5), default);
+        _items[^1]["locks"]!.AsArray().Count.ShouldBe(1);
+        _items[^1].ContainsKey("adminLocks").ShouldBeFalse();
+        collector.Status.Ok.ShouldBeFalse();
         _rest.Violations.ShouldBeEmpty();
     }
 

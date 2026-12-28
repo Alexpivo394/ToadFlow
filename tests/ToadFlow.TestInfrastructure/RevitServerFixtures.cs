@@ -63,6 +63,9 @@ public static class RevitServerFixtures
         type = "locks", at = DateTimeOffset.UtcNow, year, locks = locks.Select(l => new { guid = Model1, path = l.Path, user = "ivanov", since = l.Since, options = 131, lockType = 0 })
     });
 
+    /// <summary>Снимок блокировок админки; операций в нём нет.</summary>
+    public static JsonObject AdminLocks(int year, DateTimeOffset at, params string[] paths) => Node(new { type = "locks", at, year, locks = Array.Empty<object>(), adminLocks = paths });
+
     private sealed record CodeBody(string Code);
 
     private sealed record KeyBody(Guid AgentId, string Key);

@@ -5,8 +5,9 @@ using ToadFlow.RevitServer.Agent.Log;
 namespace ToadFlow.RevitServer.Agent.Models;
 
 /// <summary>
-///     Блокировки моделей одного года. Раз в 5 минут — у тех, с кем сейчас работают, и у уже заблокированных; раз в час — у всех: забытая
-///     блокировка держится сутками как раз на модели, с которой никто не работает.
+///     Блокировки одного года: из админки — одним запросом на весь сервер, незавершённые операции — у каждой модели отдельно. Операции раз
+///     в 5 минут у тех моделей, с кем сейчас работают, и у уже занятых; раз в час — у всех: забытая запись держится сутками как раз на модели, с
+///     которой никто не работает.
 /// </summary>
 public sealed class LockCollector(int year, RestClient rest, ModelActivity activity, Func<IReadOnlyDictionary<Guid, string>> paths, Action<IReadOnlyList<JsonObject>> enqueue)
 {
@@ -40,10 +41,9 @@ public sealed class LockCollector(int year, RestClient rest, ModelActivity activ
                 locks.Remove(path);
                 if (found.Count > 0) locks[path] = found.MinBy(l => l.Since)! with { Path = path };
             }
-            catch (Exception exception) when (exception is HttpRequestException or JsonException or IOException
-                                                  || exception is OperationCanceledException && !ct.IsCancellationRequested)
+            catch (Exception exception) when (IsRestFailure(exception, ct))
             {
-                failure = exception is OperationCanceledException ? "нет ответа за минуту" : exception.Message;
+                failure = Reason(exception);
                 // Модель удалили между обходами — один отказ; отказывают все подряд — сервер не отвечает, и список неполон.
                 if (++failures < MaxFailures) continue;
                 Status = Status with { Ok = false, Message = $"REST Revit Server: {failure}" };
@@ -53,9 +53,20 @@ public sealed class LockCollector(int year, RestClient rest, ModelActivity activ
 
         _locks = locks;
         if (full) _fullAt = now;
-        Status = Status with { Ok = true, Message = null };
+
+        List<string>? admin = null;
+        try
+        {
+            admin = await rest.AdminLocksAsync(year, ct);
+            Status = Status with { Ok = true, Message = null };
+        }
+        catch (Exception exception) when (IsRestFailure(exception, ct))
+        {
+            Status = Status with { Ok = false, Message = $"REST Revit Server, блокировки админки: {Reason(exception)}" };
+        }
+
         var guids = known.ToDictionary(m => m.Value, m => m.Key);
-        enqueue([new JsonObject
+        var item = new JsonObject
         {
             ["type"] = "locks",
             ["at"] = now.ToUniversalTime(),
@@ -65,6 +76,14 @@ public sealed class LockCollector(int year, RestClient rest, ModelActivity activ
                 ["guid"] = guids[l.Path], ["path"] = l.Path, ["user"] = l.User, ["since"] = l.Since,
                 ["options"] = l.Options, ["lockType"] = l.Type
             }).ToArray())
-        }]);
+        };
+        // Нет ответа — нет и поля: пустой список значил бы, что всё разблокировано.
+        if (admin is not null) item["adminLocks"] = new JsonArray(admin.Select(p => (JsonNode)p).ToArray());
+        enqueue([item]);
     }
+
+    private static bool IsRestFailure(Exception exception, CancellationToken ct) =>
+        exception is HttpRequestException or JsonException or IOException || exception is OperationCanceledException && !ct.IsCancellationRequested;
+
+    private static string Reason(Exception exception) => exception is OperationCanceledException ? "нет ответа за минуту" : exception.Message;
 }

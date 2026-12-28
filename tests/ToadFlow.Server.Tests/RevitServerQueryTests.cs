@@ -235,6 +235,34 @@ public class RevitServerQueryTests : ServerTest
         held["lockType"].ShouldBeNull();
     }
 
+    private async Task<JsonArray> LocksAsync() => (await GetAsync($"/api/usage/servers/{_id}/locks")).AsArray();
+
+    private async Task<int> LockCountAsync() => (await GetAsync($"/api/usage/servers/{_id}"))["locks"]!.GetValue<int>();
+
+    [Test]
+    public async Task AdminLocks_SinceFirstSeen_GoneWhenUnlocked()
+    {
+        await ConnectAsync();
+        var first = DateTimeOffset.UtcNow.AddMinutes(-40);
+        await SendServerAsync(_agent, AdminLocks(2024, first, @"Проект\АР.rvt", "Проект/КР.rvt"));
+        await SendServerAsync(_agent, AdminLocks(2024, first.AddMinutes(5), "Проект/АР.rvt"));
+
+        var held = (await LocksAsync()).ShouldHaveSingleItem()!;
+        held["admin"]!.GetValue<bool>().ShouldBeTrue();
+        held["path"]!.GetValue<string>().ShouldBe("Проект/АР.rvt");
+        held["since"]!.GetValue<DateTimeOffset>().ShouldBe(first, TimeSpan.FromMilliseconds(1));
+        held["seenAt"]!.GetValue<DateTimeOffset>().ShouldBe(first.AddMinutes(5), TimeSpan.FromMilliseconds(1));
+
+        // Операция с той же моделью не затирает блокировку, а снимок прежнего агента про админку ничего не знает
+        await SendServerAsync(_agent, Locks(2024, (Path1, Start)));
+        (await LocksAsync()).Select(l => l!["admin"]!.GetValue<bool>()).ShouldBe([true, false]);
+        (await LockCountAsync()).ShouldBe(1);
+
+        await SendServerAsync(_agent, AdminLocks(2024, DateTimeOffset.UtcNow));
+        (await LocksAsync()).ShouldBeEmpty();
+        (await LockCountAsync()).ShouldBe(0);
+    }
+
     private async Task<string[]> AttentionAsync()
     {
         var services = Server.Services.CreateAsyncScope();
@@ -248,14 +276,18 @@ public class RevitServerQueryTests : ServerTest
         await SendServerAsync(_agent, Locks(2024, (Path1, DateTimeOffset.UtcNow.AddMinutes(-20))));
         (await AttentionAsync()).ShouldBeEmpty();
 
-        await SendServerAsync(_agent, Locks(2024, (Path1, DateTimeOffset.UtcNow.AddMinutes(-31))), Error(DateTimeOffset.UtcNow, "DataStorageModelLockDBCorruptedException"),
+        // Запись о давно начатой операции — не блокировка: Revit Server забывает такие сам
+        await SendServerAsync(_agent, Locks(2024, (Path1, DateTimeOffset.UtcNow.AddHours(-6))), AdminLocks(2022, DateTimeOffset.UtcNow.AddMinutes(-20), Path1));
+        (await AttentionAsync()).ShouldBeEmpty();
+
+        await SendServerAsync(_agent, AdminLocks(2024, DateTimeOffset.UtcNow.AddMinutes(-31), Path1), Error(DateTimeOffset.UtcNow, "DataStorageModelLockDBCorruptedException"),
             ServerInfo(disks: [new { drive = "C:", totalBytes = 500L << 30, freeBytes = 60L << 30 }, new { drive = "D:", totalBytes = 70L << 30, freeBytes = 9L << 30 }],
                 services: [new { name = "AutoSync", year = 2024, running = false }, new { name = "IIS", year = (int?)null, running = true }]));
         var texts = await AttentionAsync();
         texts.Length.ShouldBe(4);
         texts.ShouldContain(t => t.Contains("не работает AutoSync 2024"));
         texts.ShouldContain(t => t.Contains("на диске D: осталось 9 ГБ"));
-        texts.ShouldContain(t => t.Contains("1 модель заблокирована дольше 30 мин"));
+        texts.ShouldContain(t => t.Contains("1 модель заблокирована в админке Revit Server дольше 30 мин"));
         texts.ShouldContain(t => t.Contains("повреждена база блокировок"));
 
         await DbAsync(db => db.Set<RsServer>().ExecuteUpdateAsync(s => s.SetProperty(x => x.LastSeenAt, DateTimeOffset.UtcNow.AddMinutes(-11))));

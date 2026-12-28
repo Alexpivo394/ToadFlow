@@ -292,8 +292,10 @@ export interface ServerModel {
 export interface ServerLock {
   year: number;
   path: string;
+  /** Заблокирована в админке Revit Server; иначе — незавершённая операция Revit. */
+  admin: boolean;
   user: string | null;
-  /** Флаги Revit Server: 1 — чтение, 2 — запись, 128 — совместная; null — агент 3.9.0 их не присылает. */
+  /** Флаги Revit Server: 0 — не указано, 1 — чтение, 2 — запись, 128 — совместная; null — агент 3.9.0 их не присылает. */
   options: number | null;
   /** 0 — данные модели, 1 — права на элементы. */
   lockType: number | null;

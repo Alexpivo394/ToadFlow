@@ -41,7 +41,8 @@ public sealed record RsOperationView(Guid Id, string Kind, int Year, DateTimeOff
 public sealed record RsModelView(Guid Guid, int Year, string Path, long SizeBytes, long? GrowthBytes, int Versions, int Syncs, IReadOnlyList<string> Authors,
     DateTimeOffset? ModifiedAt, DateTimeOffset? DeletedAt);
 
-public sealed record RsLockView(int Year, string Path, string? User, int? Options, int? LockType, DateTimeOffset Since, DateTimeOffset SeenAt);
+/// <param name="Admin">Заблокирована в админке Revit Server; иначе — незавершённая операция Revit.</param>
+public sealed record RsLockView(int Year, string Path, bool Admin, string? User, int? Options, int? LockType, DateTimeOffset Since, DateTimeOffset SeenAt);
 
 public sealed record RsErrorView(int Year, string Source, string Kind, int Count, DateTimeOffset LastAt, string? Text);
 
@@ -132,7 +133,7 @@ public static class RsQueryEndpoints
             FROM usage_rs_hours h, jsonb_each(h.kinds) e WHERE h.server_id = @id AND h.year > 0 AND h.at >= @from AND h.at < @to
             GROUP BY e.key ORDER BY 3 DESC
             """, args, r => new RsMethod(r.GetString(0), r.Long(1), r.Long(2), r.Long(3)), ct);
-        var locks = await db.Set<RsLock>().CountAsync(l => l.ServerId == id, ct);
+        var locks = await db.Set<RsAdminLock>().CountAsync(l => l.ServerId == id, ct);
 
         return Results.Ok(new RsServerCard(row, server.Os, server.Cpu, server.Cores, server.RamMb, server.LogBytes, server.InfoAt, Parse<RsService>(server.ServicesJson),
             Parse<RsCollector>(server.CollectorsJson), sync.Median, sync.Share, sync.Redos, sync.Stalls, locks, methods));
@@ -240,9 +241,14 @@ public static class RsQueryEndpoints
             r.IsDBNull(8) ? null : r.GetFieldValue<DateTimeOffset>(8), r.IsDBNull(9) ? null : r.GetFieldValue<DateTimeOffset>(9)), ct);
     }
 
-    private static async Task<IReadOnlyList<RsLockView>> LocksAsync(Guid id, UsageQuery query, CancellationToken ct) =>
-        await query.Db.Set<RsLock>().AsNoTracking().Where(l => l.ServerId == id).OrderBy(l => l.Since)
-            .Select(l => new RsLockView(l.Year, l.Path, l.UserName, l.Options, l.LockType, l.Since, l.SeenAt)).ToListAsync(ct);
+    private static async Task<IReadOnlyList<RsLockView>> LocksAsync(Guid id, UsageQuery query, CancellationToken ct)
+    {
+        var admin = await query.Db.Set<RsAdminLock>().AsNoTracking().Where(l => l.ServerId == id).OrderBy(l => l.Since)
+            .Select(l => new RsLockView(l.Year, l.Path, true, null, null, null, l.Since, l.SeenAt)).ToListAsync(ct);
+        var operations = await query.Db.Set<RsLock>().AsNoTracking().Where(l => l.ServerId == id).OrderBy(l => l.Since)
+            .Select(l => new RsLockView(l.Year, l.Path, false, l.UserName, l.Options, l.LockType, l.Since, l.SeenAt)).ToListAsync(ct);
+        return [.. admin, .. operations];
+    }
 
     private static async Task<IReadOnlyList<RsErrorView>> ErrorsAsync(Guid id, HttpRequest request, UsageQuery query, CancellationToken ct)
     {

@@ -169,7 +169,7 @@ public sealed class RsModelDay
     public string[] Authors { get; set; } = [];
 }
 
-/// <summary>Блокировка модели на момент последней проверки.</summary>
+/// <summary>Незавершённая операция Revit с моделью на момент последней проверки. Revit Server иногда забывает такую запись на часы; работать она не мешает.</summary>
 public sealed class RsLock
 {
     public Guid ServerId { get; set; }
@@ -178,12 +178,25 @@ public sealed class RsLock
     public Guid? Guid { get; set; }
     public string? UserName { get; set; }
 
-    /// <summary>Флаги Revit Server: 1 — чтение, 2 — запись, 128 — совместная. Агент 3.9.0 не присылает.</summary>
+    /// <summary>Флаги Revit Server: 0 — не указано, 1 — чтение, 2 — запись, 128 — совместная. Агент 3.9.0 не присылает.</summary>
     public int? Options { get; set; }
 
     /// <summary>0 — данные модели, 1 — права на элементы.</summary>
     public int? LockType { get; set; }
 
     public DateTimeOffset Since { get; set; }
+    public DateTimeOffset SeenAt { get; set; }
+}
+
+/// <summary>Модель или папка, заблокированная в админке Revit Server. Кто заблокировал, сервер не сообщает.</summary>
+public sealed class RsAdminLock
+{
+    public Guid ServerId { get; set; }
+    public int Year { get; set; }
+    public string Path { get; set; } = "";
+
+    /// <summary>Когда агент увидел её впервые: времени самой блокировки Revit Server не отдаёт.</summary>
+    public DateTimeOffset Since { get; set; }
+
     public DateTimeOffset SeenAt { get; set; }
 }

@@ -3674,6 +3674,34 @@ namespace ToadFlow.Server.Data.Migrations
                     b.ToTable("usage_web_days", (string)null);
                 });
 
+            modelBuilder.Entity("ToadFlow.Server.Usage.RevitServers.RsAdminLock", b =>
+                {
+                    b.Property<Guid>("ServerId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("server_id");
+
+                    b.Property<int>("Year")
+                        .HasColumnType("integer")
+                        .HasColumnName("year");
+
+                    b.Property<string>("Path")
+                        .HasColumnType("text")
+                        .HasColumnName("path");
+
+                    b.Property<DateTimeOffset>("SeenAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("seen_at");
+
+                    b.Property<DateTimeOffset>("Since")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("since");
+
+                    b.HasKey("ServerId", "Year", "Path")
+                        .HasName("pk_usage_rs_admin_locks");
+
+                    b.ToTable("usage_rs_admin_locks", (string)null);
+                });
+
             modelBuilder.Entity("ToadFlow.Server.Usage.RevitServers.RsCode", b =>
                 {
                     b.Property<string>("Code")
@@ -4600,6 +4628,16 @@ namespace ToadFlow.Server.Data.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_schedule_followers_users_user_id");
+                });
+
+            modelBuilder.Entity("ToadFlow.Server.Usage.RevitServers.RsAdminLock", b =>
+                {
+                    b.HasOne("ToadFlow.Server.Usage.RevitServers.RsServer", null)
+                        .WithMany()
+                        .HasForeignKey("ServerId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_usage_rs_admin_locks_usage_rs_servers_server_id");
                 });
 
             modelBuilder.Entity("ToadFlow.Server.Usage.RevitServers.RsError", b =>
